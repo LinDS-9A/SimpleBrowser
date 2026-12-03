@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">简洁浏览器</string>
+    <string name="url_hint">输入网址或搜索</string>
+    <string name="nav_back">后退</string>
+    <string name="nav_forward">前进</string>
+    <string name="nav_reload">刷新</string>
+    <string name="nav_home">主页</string>
+    <string name="nav_settings">设置</string>
+    <string name="err_page">无法打开页面\n轻触重试</string>
+    <string name="exit_hint">再按一次退出</string>
+
+    <string name="home_title">Explore</string>
+    <string name="home_search">搜索</string>
+    <string name="home_search_hint">搜一下吧</string>
+    <string name="home_wall">主页壁纸</string>
+    <string name="shortcut_add">添加网页</string>
+    <string name="shortcut_name">名称</string>
+    <string name="shortcut_url">网址，如 www.baidu.com</string>
+    <string name="shortcut_delete">删除该快捷方式？</string>
+</resources>
