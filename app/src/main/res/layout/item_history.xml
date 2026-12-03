@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="10dp"
+    android:background="@drawable/bg_hist_card"
+    android:orientation="vertical">
+
+    <TextView
+        android:id="@+id/hist_title"
+        android:layout_width="match_parent"
+        android:layout_height="74dp"
+        android:ellipsize="end"
+        android:gravity="center_vertical"
+        android:lineSpacingExtra="4dp"
+        android:maxLines="2"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:text="网页标题"
+        android:textColor="@color/ink"
+        android:textSize="15sp"
+        android:textStyle="bold" />
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="0.5dp"
+        android:layout_marginStart="16dp"
+        android:layout_marginEnd="16dp"
+        android:background="@color/sep" />
+
+    <TextView
+        android:id="@+id/hist_url"
+        android:layout_width="match_parent"
+        android:layout_height="37dp"
+        android:ellipsize="middle"
+        android:gravity="center_vertical"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:singleLine="true"
+        android:text="https://example.com/"
+        android:textColor="@color/hint"
+        android:textSize="12sp" />
+</LinearLayout>

@@ -1,17 +1,17 @@
 package com.simple.browser;
 
 import android.app.Activity;
-import android.app.AlertDialog;
+import android.app.Dialog;
 import android.app.DownloadManager;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
-import android.text.InputType;
 import android.text.TextUtils;
+import android.view.LayoutInflater;
 import android.view.View;
-import android.view.ViewGroup;
 import android.widget.EditText;
-import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -114,73 +114,50 @@ public class SettingsActivity extends Activity {
 
     private void pickSearchEngine() {
         int current = Math.min(Prefs.searchIndex(this), SEARCH_ITEMS.length - 1);
-        new AlertDialog.Builder(this)
-                .setTitle("搜索引擎")
-                .setSingleChoiceItems(SEARCH_ITEMS, current, (dialog, which) -> {
-                    dialog.dismiss();
-                    if (which < Prefs.SEARCH_TEMPLATES.length) {
-                        Prefs.setSearchIndex(this, which);
-                        refreshValues();
-                    } else {
-                        askCustomTemplate();
-                    }
-                })
-                .setNegativeButton("取消", null)
-                .show();
+        SheetDialog.list(this, "搜索引擎", SEARCH_ITEMS, current, which -> {
+            if (which < Prefs.SEARCH_TEMPLATES.length) {
+                Prefs.setSearchIndex(this, which);
+                refreshValues();
+            } else {
+                askCustomTemplate();
+            }
+        });
     }
 
     private void askCustomTemplate() {
-        EditText input = new EditText(this);
-        input.setInputType(InputType.TYPE_TEXT_VARIATION_URI);
-        input.setSingleLine(true);
-        input.setHint("https://example.com/search?q=%s");
         String tpl = Prefs.searchTemplate(this);
         int index = Prefs.searchIndex(this);
-        input.setText(index < Prefs.SEARCH_TEMPLATES.length ? "" : tpl);
+        String initial = index < Prefs.SEARCH_TEMPLATES.length ? "" : tpl;
+        EditText input = SheetDialog.field(this, initial, "https://example.com/search?q=%s", false);
 
-        FrameLayout box = new FrameLayout(this);
-        int pad = dp(20);
-        box.setPadding(pad, dp(8), pad, 0);
-        box.addView(input, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        new AlertDialog.Builder(this)
-                .setTitle("自定义搜索地址")
-                .setMessage("用 %s 表示搜索词，例如 https://www.baidu.com/s?wd=%s")
-                .setView(box)
-                .setNegativeButton("取消", null)
-                .setPositiveButton("确定", (d, w) -> {
-                    String value = input.getText().toString().trim();
-                    if (!value.startsWith("http://") && !value.startsWith("https://")) {
-                        toast("地址需要以 http:// 或 https:// 开头");
-                        return;
-                    }
-                    if (!value.contains("%s") && !value.contains("{query}")) {
-                        toast("地址里需要用 %s 表示搜索词");
-                        return;
-                    }
-                    Prefs.save(this, Prefs.SEARCH_CUSTOM, value, Prefs.proxyType(this),
-                            Prefs.proxyHost(this), Prefs.proxyPort(this),
-                            Prefs.proxyUser(this), Prefs.proxyPass(this));
-                    refreshValues();
-                })
-                .show();
+        SheetDialog.form(this, "自定义搜索地址", input, "保存", () -> {
+            String value = input.getText().toString().trim();
+            if (!value.startsWith("http://") && !value.startsWith("https://")) {
+                toast("地址需要以 http:// 或 https:// 开头");
+                return;
+            }
+            if (!value.contains("%s") && !value.contains("{query}")) {
+                toast("地址里需要用 %s 表示搜索词");
+                return;
+            }
+            Prefs.save(this, Prefs.SEARCH_CUSTOM, value, Prefs.proxyType(this),
+                    Prefs.proxyHost(this), Prefs.proxyPort(this),
+                    Prefs.proxyUser(this), Prefs.proxyPass(this));
+            refreshValues();
+        });
     }
 
     // ==================== 壁纸 ====================
 
     private void pickWallpaper() {
         String[] items = {"从相册选择", "恢复默认壁纸"};
-        new AlertDialog.Builder(this)
-                .setTitle("主页壁纸")
-                .setItems(items, (d, which) -> {
-                    if (which == 0) {
-                        pickWallpaperFile();
-                    } else {
-                        resetWallpaper();
-                    }
-                })
-                .show();
+        SheetDialog.list(this, "主页壁纸", items, -1, which -> {
+            if (which == 0) {
+                pickWallpaperFile();
+            } else {
+                resetWallpaper();
+            }
+        });
     }
 
     private void pickWallpaperFile() {
@@ -241,28 +218,7 @@ public class SettingsActivity extends Activity {
     // ==================== 其他功能 ====================
 
     private void showHistory() {
-        java.util.List<History.Entry> entries = History.load(this);
-        if (entries.isEmpty()) {
-            toast("暂无浏览记录");
-            return;
-        }
-        final java.util.List<History.Entry> shown =
-                entries.size() > 60 ? entries.subList(0, 60) : entries;
-        String[] items = new String[shown.size()];
-        for (int i = 0; i < shown.size(); i++) {
-            History.Entry e = shown.get(i);
-            items[i] = e.title + "\n" + e.url;
-        }
-        new AlertDialog.Builder(this)
-                .setTitle("浏览历史")
-                .setItems(items, (dialog, which) -> openLink(shown.get(which).url))
-                .setNeutralButton("清空", (d, w) -> {
-                    History.clear(this);
-                    refreshValues();
-                    toast("历史已清空");
-                })
-                .setNegativeButton("关闭", null)
-                .show();
+        HistoryList.show(this, null, this::refreshValues);
     }
 
     private void addToHome() {
@@ -290,11 +246,9 @@ public class SettingsActivity extends Activity {
     }
 
     private void clearData() {
-        new AlertDialog.Builder(this)
-                .setTitle("清除缓存与 Cookie")
-                .setMessage("会清空网页缓存、Cookie、站点数据和浏览历史，主页快捷方式不受影响。")
-                .setNegativeButton("取消", null)
-                .setPositiveButton("清除", (d, w) -> {
+        SheetDialog.message(this, "清除缓存与 Cookie",
+                "会清空网页缓存、Cookie、站点数据和浏览历史。主页上的快捷方式不受影响。",
+                "清除", () -> {
                     try {
                         android.webkit.CookieManager.getInstance().removeAllCookies(null);
                         android.webkit.CookieManager.getInstance().flush();
@@ -308,8 +262,7 @@ public class SettingsActivity extends Activity {
                     } catch (Exception e) {
                         toast("清除失败：" + e.getMessage());
                     }
-                })
-                .show();
+                }, "取消", null);
     }
 
     // ==================== 关于 ====================
@@ -331,22 +284,20 @@ public class SettingsActivity extends Activity {
     }
 
     private void showLicense() {
-        new AlertDialog.Builder(this)
-                .setTitle("MIT License")
-                .setMessage("Copyright (c) 2026 LinDS\n\n"
+        SheetDialog.message(this, "MIT License",
+                "Copyright (c) 2026 LinDS\n\n"
                         + "特此免费授予任何获得本软件及相关文档文件副本的人不受限制地处理本软件的权利，"
                         + "包括但不限于使用、复制、修改、合并、发布、分发、再许可和/或销售本软件副本的权利，"
                         + "但须在软件的所有副本或主要部分中保留上述版权声明和本许可声明。\n\n"
-                        + "本软件按「原样」提供，不附带任何明示或暗示的担保。")
-                .setPositiveButton("知道了", null)
-                .show();
+                        + "本软件按「原样」提供，不附带任何明示或暗示的担保。",
+                "好", null, null, null);
     }
 
     private void checkUpdate() {
         toast("正在检查更新…");
         new Thread(() -> {
             String tag = null;
-            String downloadUrl = null;
+            String url = null;
             String error = null;
             try {
                 HttpURLConnection conn = (HttpURLConnection) new URL(REPO_API).openConnection();
@@ -368,24 +319,21 @@ public class SettingsActivity extends Activity {
                 reader.close();
                 JSONObject o = new JSONObject(sb.toString());
                 tag = o.optString("tag_name", "");
-                JSONObject assets = o.optJSONObject("assets");
-                downloadUrl = o.optString("html_url", REPO_URL);
+                url = o.optString("html_url", REPO_URL);
             } catch (Exception e) {
                 error = e.getClass().getSimpleName()
                         + (e.getMessage() == null ? "" : "：" + e.getMessage());
             }
 
             final String fTag = tag;
-            final String fUrl = downloadUrl;
+            final String fUrl = url;
             final String fError = error;
             runOnUiThread(() -> {
                 String current = versionName();
                 if (fError != null) {
-                    new AlertDialog.Builder(this)
-                            .setTitle("检查更新失败")
-                            .setMessage(fError + "\n\n可以检查一下网络，或稍后再试。")
-                            .setPositiveButton("知道了", null)
-                            .show();
+                    SheetDialog.message(this, "检查更新失败",
+                            fError + "\n\n可以检查一下网络，或稍后再试。",
+                            "知道了", null, null, null);
                     return;
                 }
                 if (fTag == null || fTag.isEmpty()) {
@@ -393,18 +341,13 @@ public class SettingsActivity extends Activity {
                     return;
                 }
                 if (compareVersion(fTag, current) > 0) {
-                    new AlertDialog.Builder(this)
-                            .setTitle("发现新版本 " + fTag)
-                            .setMessage("当前版本 " + current + "，是否前往下载？")
-                            .setPositiveButton("前往下载", (d, w) -> openLink(fUrl))
-                            .setNegativeButton("稍后", null)
-                            .show();
+                    SheetDialog.message(this, "发现新版本 " + fTag,
+                            "当前版本 " + current + "，新版本已经发布，要现在去看看吗？",
+                            "前往下载", () -> openLink(fUrl), "稍后", null);
                 } else {
-                    new AlertDialog.Builder(this)
-                            .setTitle("已是最新版本")
-                            .setMessage("当前 " + current + "，远端 " + fTag + "。")
-                            .setPositiveButton("好", null)
-                            .show();
+                    SheetDialog.message(this, "已是最新版本",
+                            "当前版本 " + current + "，远端最新版本 " + fTag + "。",
+                            "好", null, null, null);
                 }
             });
         }).start();
@@ -436,10 +379,6 @@ public class SettingsActivity extends Activity {
             }
         }
         return 0;
-    }
-
-    private int dp(int v) {
-        return Math.round(v * getResources().getDisplayMetrics().density);
     }
 
     private void toast(String msg) {

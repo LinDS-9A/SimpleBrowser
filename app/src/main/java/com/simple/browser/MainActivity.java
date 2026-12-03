@@ -675,27 +675,7 @@ public class MainActivity extends Activity {
     }
 
     private void showHistoryPanel() {
-        List<History.Entry> entries = History.load(this);
-        if (entries.isEmpty()) {
-            Toast.makeText(this, "暂无浏览记录", Toast.LENGTH_SHORT).show();
-            return;
-        }
-        final List<History.Entry> shown = entries.size() > 60
-                ? entries.subList(0, 60) : entries;
-        String[] items = new String[shown.size()];
-        for (int i = 0; i < shown.size(); i++) {
-            History.Entry e = shown.get(i);
-            items[i] = e.title + "\n" + e.url;
-        }
-        new AlertDialog.Builder(this)
-                .setTitle("浏览历史")
-                .setItems(items, (dialog, which) -> openUrl(shown.get(which).url))
-                .setPositiveButton("清空", (d, w) -> {
-                    History.clear(this);
-                    Toast.makeText(this, "历史已清空", Toast.LENGTH_SHORT).show();
-                })
-                .setNegativeButton("取消", null)
-                .show();
+        HistoryList.show(this, this::openUrl, null);
     }
 
     private void addCurrentAsShortcut() {
@@ -998,11 +978,9 @@ public class MainActivity extends Activity {
     }
 
     private void confirmDeleteShortcut(Shortcuts.Item item) {
-        new AlertDialog.Builder(this, android.R.style.Theme_Material_Light_Dialog_Alert)
-                .setTitle(item.name)
-                .setMessage(R.string.shortcut_delete)
-                .setNegativeButton("取消", null)
-                .setPositiveButton("删除", (dialog, which) -> {
+        SheetDialog.message(this, item.name,
+                getString(R.string.shortcut_delete),
+                "删除", () -> {
                     List<Shortcuts.Item> items = Shortcuts.load(this);
                     List<Shortcuts.Item> kept = new ArrayList<>();
                     for (Shortcuts.Item it : items) {
@@ -1012,8 +990,7 @@ public class MainActivity extends Activity {
                     }
                     Shortcuts.save(this, kept);
                     buildShortcuts();
-                })
-                .show();
+                }, "取消", null);
     }
 
     // ==================== 壁纸 ====================
@@ -1175,16 +1152,11 @@ public class MainActivity extends Activity {
         if (current >= Prefs.SEARCH_NAMES.length) {
             current = 0;
         }
-        new AlertDialog.Builder(this)
-                .setTitle("搜索引擎")
-                .setSingleChoiceItems(Prefs.SEARCH_NAMES, current, (dialog, which) -> {
-                    Prefs.setSearchIndex(this, which);
-                    Toast.makeText(this, "已切换为「" + Prefs.SEARCH_NAMES[which] + "」",
-                            Toast.LENGTH_SHORT).show();
-                    dialog.dismiss();
-                })
-                .setNegativeButton("取消", null)
-                .show();
+        SheetDialog.list(this, "搜索引擎", Prefs.SEARCH_NAMES, current, which -> {
+            Prefs.setSearchIndex(this, which);
+            Toast.makeText(this, "已切换为「" + Prefs.SEARCH_NAMES[which] + "」",
+                    Toast.LENGTH_SHORT).show();
+        });
     }
 
     private void openQuery(String text) {

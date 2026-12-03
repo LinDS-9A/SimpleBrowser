@@ -122,20 +122,15 @@ public class ProxySettingsActivity extends Activity {
     }
 
     private void pickType() {
-        new AlertDialog.Builder(this)
-                .setTitle("代理类型")
-                .setSingleChoiceItems(TYPE_NAMES, type, (d, which) -> {
-                    type = which;
-                    if (which == Prefs.PROXY_HTTP && (port == 0 || port == 1080)) {
-                        port = 8080;
-                    } else if (which == Prefs.PROXY_SOCKS && (port == 0 || port == 8080)) {
-                        port = 1080;
-                    }
-                    d.dismiss();
-                    refresh();
-                })
-                .setNegativeButton("取消", null)
-                .show();
+        SheetDialog.list(this, "代理类型", TYPE_NAMES, type, which -> {
+            type = which;
+            if (which == Prefs.PROXY_HTTP && (port == 0 || port == 1080)) {
+                port = 8080;
+            } else if (which == Prefs.PROXY_SOCKS && (port == 0 || port == 8080)) {
+                port = 1080;
+            }
+            refresh();
+        });
     }
 
     private interface OnText {
@@ -143,26 +138,15 @@ public class ProxySettingsActivity extends Activity {
     }
 
     private void editText(String title, String initial, boolean numeric, OnText listener) {
-        EditText input = new EditText(this);
-        input.setSingleLine(true);
-        input.setText(initial);
-        input.setSelection(input.getText().length());
-        input.setInputType(numeric ? InputType.TYPE_CLASS_NUMBER
-                : (title.contains("密码") ? InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD
-                : InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI));
-
-        FrameLayout box = new FrameLayout(this);
-        int pad = Math.round(20 * getResources().getDisplayMetrics().density);
-        box.setPadding(pad, 0, pad, 0);
-        box.addView(input, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        new AlertDialog.Builder(this)
-                .setTitle(title)
-                .setView(box)
-                .setNegativeButton("取消", null)
-                .setPositiveButton("确定", (d, w) -> listener.onText(input.getText().toString().trim()))
-                .show();
+        EditText input = SheetDialog.field(this, initial, "", false);
+        if (numeric) {
+            input.setInputType(InputType.TYPE_CLASS_NUMBER);
+            input.setSelection(input.getText().length());
+        } else if (title.contains("密码")) {
+            input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        }
+        SheetDialog.form(this, title, input, "确定",
+                () -> listener.onText(input.getText().toString().trim()));
     }
 
     private void save() {
