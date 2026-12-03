@@ -7,4 +7,8 @@
     <color name="sub">#FF6B6B70</color>
     <color name="line">#FFECECEE</color>
     <color name="icon_bg">#FF121215</color>
+    <color name="page_bg">#FFF4F4F6</color>
+    <color name="card_bg">#FFFFFFFF</color>
+    <color name="sep">#FFEEEEF0</color>
+    <color name="row_press">#FFE9E9EC</color>
 </resources>

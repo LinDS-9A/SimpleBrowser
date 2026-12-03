@@ -2,388 +2,580 @@
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg"
+    android:background="@color/page_bg"
     android:scrollbars="none">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:paddingBottom="32dp">
+        android:paddingBottom="28dp">
 
-        <!-- 顶栏 -->
+        <!-- 标题栏 -->
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="56dp"
+            android:layout_height="58dp"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingStart="8dp"
+            android:paddingStart="6dp"
             android:paddingEnd="16dp">
 
             <ImageButton
                 android:id="@+id/btn_settings_back"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
                 android:background="@drawable/bg_icon_button"
                 android:contentDescription="返回"
-                android:padding="11dp"
+                android:padding="10dp"
                 android:scaleType="fitCenter"
                 android:src="@drawable/ic_back" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
+                android:layout_marginStart="6dp"
                 android:text="设置"
                 android:textColor="@color/ink"
-                android:textSize="19sp"
+                android:textSize="22sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <!-- 搜索引擎 -->
+        <!-- 通用 -->
         <TextView
-            style="@style/SectionTitle"
-            android:layout_marginStart="22dp"
-            android:layout_marginTop="10dp"
-            android:layout_marginBottom="10dp"
-            android:text="搜索引擎" />
-
-        <HorizontalScrollView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:clipToPadding="false"
-            android:paddingStart="22dp"
-            android:paddingEnd="22dp"
-            android:scrollbars="none">
-
-            <LinearLayout
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:id="@+id/chip_se_0"
-                    style="@style/Chip"
-                    android:text="百度" />
-
-                <TextView
-                    android:id="@+id/chip_se_1"
-                    style="@style/Chip"
-                    android:text="必应" />
-
-                <TextView
-                    android:id="@+id/chip_se_2"
-                    style="@style/Chip"
-                    android:text="谷歌" />
-
-                <TextView
-                    android:id="@+id/chip_se_3"
-                    style="@style/Chip"
-                    android:text="搜狗" />
-
-                <TextView
-                    android:id="@+id/chip_se_4"
-                    style="@style/Chip"
-                    android:text="DuckDuckGo" />
-
-                <TextView
-                    android:id="@+id/chip_se_5"
-                    style="@style/Chip"
-                    android:text="自定义" />
-            </LinearLayout>
-        </HorizontalScrollView>
-
-        <EditText
-            android:id="@+id/search_template"
-            style="@style/Field"
-            android:layout_width="match_parent"
-            android:layout_marginStart="22dp"
-            android:layout_marginEnd="22dp"
-            android:layout_marginTop="10dp"
-            android:hint="自定义搜索地址，%s 代表关键词"
-            android:inputType="textUri" />
-
-        <!-- 代理 -->
-        <TextView
-            style="@style/SectionTitle"
-            android:layout_marginStart="22dp"
-            android:layout_marginTop="26dp"
-            android:layout_marginBottom="10dp"
-            android:text="代理服务器" />
-
-        <HorizontalScrollView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:clipToPadding="false"
-            android:paddingStart="22dp"
-            android:paddingEnd="22dp"
-            android:scrollbars="none">
-
-            <LinearLayout
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:id="@+id/chip_px_0"
-                    style="@style/Chip"
-                    android:text="不使用" />
-
-                <TextView
-                    android:id="@+id/chip_px_1"
-                    style="@style/Chip"
-                    android:text="HTTP" />
-
-                <TextView
-                    android:id="@+id/chip_px_2"
-                    style="@style/Chip"
-                    android:text="SOCKS5" />
-
-                <TextView
-                    android:id="@+id/btn_proxy_test"
-                    style="@style/Chip"
-                    android:layout_marginStart="8dp"
-                    android:background="@drawable/bg_field"
-                    android:text="测试连接"
-                    android:textColor="@color/ink" />
-            </LinearLayout>
-        </HorizontalScrollView>
-
-        <LinearLayout
-            android:layout_width="match_parent"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="22dp"
-            android:layout_marginEnd="22dp"
-            android:layout_marginTop="10dp"
-            android:orientation="horizontal">
-
-            <EditText
-                android:id="@+id/proxy_host"
-                style="@style/Field"
-                android:layout_width="0dp"
-                android:layout_height="42dp"
-                android:layout_weight="1"
-                android:hint="主机地址，如 127.0.0.1"
-                android:inputType="text" />
-
-            <EditText
-                android:id="@+id/proxy_port"
-                style="@style/Field"
-                android:layout_width="92dp"
-                android:layout_height="42dp"
-                android:layout_marginStart="8dp"
-                android:hint="端口"
-                android:inputType="number"
-                android:maxLength="5" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="22dp"
-            android:layout_marginEnd="22dp"
-            android:layout_marginTop="8dp"
-            android:orientation="horizontal">
-
-            <EditText
-                android:id="@+id/proxy_user"
-                style="@style/Field"
-                android:layout_width="0dp"
-                android:layout_height="42dp"
-                android:layout_weight="1"
-                android:hint="用户名（可选）"
-                android:inputType="text" />
-
-            <EditText
-                android:id="@+id/proxy_pass"
-                style="@style/Field"
-                android:layout_width="0dp"
-                android:layout_height="42dp"
-                android:layout_marginStart="8dp"
-                android:layout_weight="1"
-                android:hint="密码（可选）"
-                android:inputType="textPassword" />
-        </LinearLayout>
-
-        <TextView
-            android:id="@+id/proxy_tip"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="22dp"
-            android:layout_marginEnd="22dp"
-            android:layout_marginTop="10dp"
-            android:lineSpacingExtra="3dp"
-            android:text="代理对所有网页请求生效，保存后自动刷新当前页面。保存前可点「测试连接」验证代理是否可用；需要认证的代理请填写用户名和密码。"
+            android:layout_marginTop="6dp"
+            android:layout_marginBottom="8dp"
+            android:text="通用"
             android:textColor="@color/hint"
-            android:textSize="11sp" />
+            android:textSize="12sp" />
 
-        <!-- 浏览器功能 -->
-        <TextView
-            style="@style/SectionTitle"
-            android:layout_marginStart="22dp"
-            android:layout_marginTop="26dp"
-            android:layout_marginBottom="10dp"
-            android:text="浏览器" />
-
-        <HorizontalScrollView
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:clipToPadding="false"
-            android:paddingStart="22dp"
-            android:paddingEnd="22dp"
-            android:scrollbars="none">
+            android:layout_marginStart="16dp"
+            android:layout_marginEnd="16dp"
+            android:background="@drawable/bg_card"
+            android:orientation="vertical">
 
             <LinearLayout
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal">
+                android:id="@+id/row_search"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:background="@drawable/bg_row"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="16dp"
+                android:paddingEnd="12dp">
+
+                <ImageView
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:contentDescription="搜索引擎"
+                    android:src="@drawable/ic_search" />
 
                 <TextView
-                    android:id="@+id/btn_history"
-                    style="@style/Chip"
-                    android:text="浏览历史" />
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="14dp"
+                    android:layout_weight="1"
+                    android:text="搜索引擎"
+                    android:textColor="@color/ink"
+                    android:textSize="15sp" />
 
                 <TextView
-                    android:id="@+id/btn_to_home"
-                    style="@style/Chip"
-                    android:text="加到主页" />
+                    android:id="@+id/tv_search_value"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="必应"
+                    android:textColor="@color/sub"
+                    android:textSize="13sp" />
 
-                <TextView
-                    android:id="@+id/btn_downloads"
-                    style="@style/Chip"
-                    android:text="下载内容" />
-
-                <TextView
-                    android:id="@+id/btn_clear"
-                    style="@style/Chip"
-                    android:text="清除缓存" />
+                <ImageView
+                    android:layout_width="14dp"
+                    android:layout_height="14dp"
+                    android:layout_marginStart="6dp"
+                    android:src="@drawable/ic_chevron"
+                    android:tint="#C7C7CC" />
             </LinearLayout>
-        </HorizontalScrollView>
 
-        <!-- 主页 -->
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="0.5dp"
+                android:layout_marginStart="54dp"
+                android:layout_marginEnd="16dp"
+                android:background="@color/sep" />
+
+            <LinearLayout
+                android:id="@+id/row_wallpaper"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:background="@drawable/bg_row"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="16dp"
+                android:paddingEnd="12dp">
+
+                <ImageView
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:contentDescription="主页壁纸"
+                    android:src="@drawable/ic_image" />
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="14dp"
+                    android:layout_weight="1"
+                    android:text="主页壁纸"
+                    android:textColor="@color/ink"
+                    android:textSize="15sp" />
+
+                <TextView
+                    android:id="@+id/tv_wallpaper_value"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="默认"
+                    android:textColor="@color/sub"
+                    android:textSize="13sp" />
+
+                <ImageView
+                    android:layout_width="14dp"
+                    android:layout_height="14dp"
+                    android:layout_marginStart="6dp"
+                    android:src="@drawable/ic_chevron"
+                    android:tint="#C7C7CC" />
+            </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="0.5dp"
+                android:layout_marginStart="54dp"
+                android:layout_marginEnd="16dp"
+                android:background="@color/sep" />
+
+            <LinearLayout
+                android:id="@+id/row_history"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:background="@drawable/bg_row"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="16dp"
+                android:paddingEnd="12dp">
+
+                <ImageView
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:contentDescription="浏览历史"
+                    android:src="@drawable/ic_clock" />
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="14dp"
+                    android:layout_weight="1"
+                    android:text="浏览历史"
+                    android:textColor="@color/ink"
+                    android:textSize="15sp" />
+
+                <TextView
+                    android:id="@+id/tv_history_value"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="0 条"
+                    android:textColor="@color/sub"
+                    android:textSize="13sp" />
+
+                <ImageView
+                    android:layout_width="14dp"
+                    android:layout_height="14dp"
+                    android:layout_marginStart="6dp"
+                    android:src="@drawable/ic_chevron"
+                    android:tint="#C7C7CC" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- 网络 -->
         <TextView
-            style="@style/SectionTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
             android:layout_marginStart="22dp"
-            android:layout_marginTop="26dp"
-            android:layout_marginBottom="10dp"
-            android:text="主页壁纸" />
+            android:layout_marginTop="20dp"
+            android:layout_marginBottom="8dp"
+            android:text="网络"
+            android:textColor="@color/hint"
+            android:textSize="12sp" />
 
-        <HorizontalScrollView
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:clipToPadding="false"
-            android:paddingStart="22dp"
-            android:paddingEnd="22dp"
-            android:scrollbars="none">
+            android:layout_marginStart="16dp"
+            android:layout_marginEnd="16dp"
+            android:background="@drawable/bg_card"
+            android:orientation="vertical">
 
             <LinearLayout
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal">
+                android:id="@+id/row_proxy"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:background="@drawable/bg_row"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="16dp"
+                android:paddingEnd="12dp">
+
+                <ImageView
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:contentDescription="代理服务器"
+                    android:src="@drawable/ic_network" />
 
                 <TextView
-                    android:id="@+id/btn_wall_pick"
-                    style="@style/Chip"
-                    android:text="选择图片" />
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="14dp"
+                    android:layout_weight="1"
+                    android:text="代理服务器"
+                    android:textColor="@color/ink"
+                    android:textSize="15sp" />
 
                 <TextView
-                    android:id="@+id/btn_wall_reset"
-                    style="@style/Chip"
-                    android:text="默认壁纸" />
+                    android:id="@+id/tv_proxy_value"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxWidth="150dp"
+                    android:singleLine="true"
+                    android:text="未使用"
+                    android:textColor="@color/sub"
+                    android:textSize="13sp" />
+
+                <ImageView
+                    android:layout_width="14dp"
+                    android:layout_height="14dp"
+                    android:layout_marginStart="6dp"
+                    android:src="@drawable/ic_chevron"
+                    android:tint="#C7C7CC" />
             </LinearLayout>
-        </HorizontalScrollView>
+        </LinearLayout>
+
+        <!-- 其他 -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="22dp"
+            android:layout_marginTop="20dp"
+            android:layout_marginBottom="8dp"
+            android:text="其他"
+            android:textColor="@color/hint"
+            android:textSize="12sp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="16dp"
+            android:layout_marginEnd="16dp"
+            android:background="@drawable/bg_card"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:id="@+id/row_home"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:background="@drawable/bg_row"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="16dp"
+                android:paddingEnd="12dp">
+
+                <ImageView
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:contentDescription="添加到主页"
+                    android:src="@drawable/ic_plus_row" />
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="14dp"
+                    android:layout_weight="1"
+                    android:text="把当前网页添加到主页"
+                    android:textColor="@color/ink"
+                    android:textSize="15sp" />
+
+                <ImageView
+                    android:layout_width="14dp"
+                    android:layout_height="14dp"
+                    android:src="@drawable/ic_chevron"
+                    android:tint="#C7C7CC" />
+            </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="0.5dp"
+                android:layout_marginStart="54dp"
+                android:layout_marginEnd="16dp"
+                android:background="@color/sep" />
+
+            <LinearLayout
+                android:id="@+id/row_downloads"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:background="@drawable/bg_row"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="16dp"
+                android:paddingEnd="12dp">
+
+                <ImageView
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:contentDescription="下载内容"
+                    android:src="@drawable/ic_download" />
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="14dp"
+                    android:layout_weight="1"
+                    android:text="下载内容"
+                    android:textColor="@color/ink"
+                    android:textSize="15sp" />
+
+                <ImageView
+                    android:layout_width="14dp"
+                    android:layout_height="14dp"
+                    android:src="@drawable/ic_chevron"
+                    android:tint="#C7C7CC" />
+            </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="0.5dp"
+                android:layout_marginStart="54dp"
+                android:layout_marginEnd="16dp"
+                android:background="@color/sep" />
+
+            <LinearLayout
+                android:id="@+id/row_clear"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:background="@drawable/bg_row"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="16dp"
+                android:paddingEnd="12dp">
+
+                <ImageView
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:contentDescription="清除缓存"
+                    android:src="@drawable/ic_trash" />
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="14dp"
+                    android:layout_weight="1"
+                    android:text="清除缓存与 Cookie"
+                    android:textColor="@color/ink"
+                    android:textSize="15sp" />
+
+                <ImageView
+                    android:layout_width="14dp"
+                    android:layout_height="14dp"
+                    android:src="@drawable/ic_chevron"
+                    android:tint="#C7C7CC" />
+            </LinearLayout>
+        </LinearLayout>
 
         <!-- 关于 -->
         <TextView
-            style="@style/SectionTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
             android:layout_marginStart="22dp"
-            android:layout_marginTop="26dp"
-            android:layout_marginBottom="10dp"
-            android:text="关于" />
+            android:layout_marginTop="20dp"
+            android:layout_marginBottom="8dp"
+            android:text="关于"
+            android:textColor="@color/hint"
+            android:textSize="12sp" />
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="22dp"
-            android:layout_marginEnd="22dp"
-            android:background="@drawable/bg_field"
-            android:orientation="vertical"
-            android:padding="16dp">
+            android:layout_marginStart="16dp"
+            android:layout_marginEnd="16dp"
+            android:background="@drawable/bg_card"
+            android:orientation="vertical">
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="简洁浏览器"
-                android:textColor="@color/ink"
-                android:textSize="15sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/tv_version"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:text="版本 2.2"
-                android:textColor="@color/sub"
-                android:textSize="12sp" />
-
-            <TextView
-                android:id="@+id/btn_github"
+            <LinearLayout
+                android:id="@+id/row_update"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:text="github.com/LinDS-9A/SimpleBrowser"
-                android:textColor="@color/ink"
-                android:textSize="13sp" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:text="MIT License · 基于系统 WebView 构建"
-                android:textColor="@color/hint"
-                android:textSize="11sp" />
-
-            <TextView
-                android:id="@+id/btn_check_update"
-                android:layout_width="wrap_content"
-                android:layout_height="36dp"
-                android:layout_marginTop="14dp"
-                android:background="@drawable/bg_button"
-                android:gravity="center"
-                android:paddingStart="22dp"
-                android:paddingEnd="22dp"
-                android:text="检查更新"
-                android:textColor="#FFFFFFFF"
-                android:textSize="13sp"
+                android:layout_height="56dp"
+                android:background="@drawable/bg_row"
                 android:clickable="true"
-                android:focusable="true" />
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="16dp"
+                android:paddingEnd="12dp">
+
+                <ImageView
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:contentDescription="检查更新"
+                    android:src="@drawable/ic_update" />
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="14dp"
+                    android:layout_weight="1"
+                    android:text="检查更新"
+                    android:textColor="@color/ink"
+                    android:textSize="15sp" />
+
+                <TextView
+                    android:id="@+id/tv_version_value"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="2.3"
+                    android:textColor="@color/sub"
+                    android:textSize="13sp" />
+
+                <ImageView
+                    android:layout_width="14dp"
+                    android:layout_height="14dp"
+                    android:layout_marginStart="6dp"
+                    android:src="@drawable/ic_chevron"
+                    android:tint="#C7C7CC" />
+            </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="0.5dp"
+                android:layout_marginStart="54dp"
+                android:layout_marginEnd="16dp"
+                android:background="@color/sep" />
+
+            <LinearLayout
+                android:id="@+id/row_github"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:background="@drawable/bg_row"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="16dp"
+                android:paddingEnd="12dp">
+
+                <ImageView
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:contentDescription="开源地址"
+                    android:src="@drawable/ic_tag" />
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="14dp"
+                    android:layout_weight="1"
+                    android:text="开源地址"
+                    android:textColor="@color/ink"
+                    android:textSize="15sp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="LinDS-9A/SimpleBrowser"
+                    android:textColor="@color/sub"
+                    android:textSize="13sp" />
+
+                <ImageView
+                    android:layout_width="14dp"
+                    android:layout_height="14dp"
+                    android:layout_marginStart="6dp"
+                    android:src="@drawable/ic_chevron"
+                    android:tint="#C7C7CC" />
+            </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="0.5dp"
+                android:layout_marginStart="54dp"
+                android:layout_marginEnd="16dp"
+                android:background="@color/sep" />
+
+            <LinearLayout
+                android:id="@+id/row_license"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:background="@drawable/bg_row"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="16dp"
+                android:paddingEnd="12dp">
+
+                <ImageView
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:contentDescription="开源协议"
+                    android:src="@drawable/ic_info" />
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="14dp"
+                    android:layout_weight="1"
+                    android:text="开源协议"
+                    android:textColor="@color/ink"
+                    android:textSize="15sp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="MIT"
+                    android:textColor="@color/sub"
+                    android:textSize="13sp" />
+
+                <ImageView
+                    android:layout_width="14dp"
+                    android:layout_height="14dp"
+                    android:layout_marginStart="6dp"
+                    android:src="@drawable/ic_chevron"
+                    android:tint="#C7C7CC" />
+            </LinearLayout>
         </LinearLayout>
 
-        <!-- 保存 -->
-        <LinearLayout
+        <TextView
+            android:id="@+id/tv_footer"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="26dp"
-            android:gravity="end"
-            android:orientation="horizontal"
-            android:paddingStart="22dp"
-            android:paddingEnd="22dp">
-
-            <TextView
-                android:id="@+id/btn_settings_save"
-                android:layout_width="wrap_content"
-                android:layout_height="40dp"
-                android:background="@drawable/bg_button"
-                android:gravity="center"
-                android:paddingStart="28dp"
-                android:paddingEnd="28dp"
-                android:text="保存"
-                android:textColor="#FFFFFFFF"
-                android:textSize="14sp"
-                android:clickable="true"
-                android:focusable="true" />
-        </LinearLayout>
+            android:layout_marginTop="22dp"
+            android:gravity="center"
+            android:lineSpacingExtra="3dp"
+            android:text="简洁浏览器 2.4"
+            android:textColor="@color/hint"
+            android:textSize="11sp" />
 
     </LinearLayout>
 </ScrollView>

@@ -6,16 +6,12 @@ import android.app.DownloadManager;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
-import android.os.Handler;
-import android.os.Looper;
+import android.text.InputType;
 import android.text.TextUtils;
-import android.util.Base64;
 import android.view.View;
-import android.webkit.CookieManager;
-import android.webkit.WebStorage;
-import android.webkit.WebView;
+import android.view.ViewGroup;
 import android.widget.EditText;
-import android.widget.ImageButton;
+import android.widget.FrameLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -29,251 +25,165 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
-import java.net.InetSocketAddress;
-import java.net.Socket;
 import java.net.URL;
 
-/** 独立设置页：搜索引擎、代理、浏览器功能、主页壁纸、关于。 */
+/** 设置页：分组列表 + 二级页。所有改动即时生效。 */
 public class SettingsActivity extends Activity {
 
     private static final int RC_WALL_PICK = 2001;
+    private static final int RC_PROXY = 2002;
     private static final String WALL_FILE = "wallpaper.jpg";
     private static final String REPO_API =
             "https://api.github.com/repos/LinDS-9A/SimpleBrowser/releases/latest";
     private static final String REPO_URL = "https://github.com/LinDS-9A/SimpleBrowser";
 
-    private int searchIndex;
-    private int proxyType;
+    private static final String[] SEARCH_ITEMS = {
+            "百度", "必应", "谷歌", "搜狗", "DuckDuckGo", "自定义…"
+    };
 
-    private TextView[] searchChips;
-    private TextView[] proxyChips;
-    private EditText templateField;
-    private EditText hostField;
-    private EditText portField;
-    private EditText userField;
-    private EditText passField;
-    private TextView proxyTip;
-    private TextView versionView;
+    private TextView searchValue;
+    private TextView wallpaperValue;
+    private TextView historyValue;
+    private TextView proxyValue;
+    private TextView versionValue;
+    private TextView footer;
 
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        getWindow().setStatusBarColor(0xFFF4F4F6);
+        getWindow().setNavigationBarColor(0xFFF4F4F6);
         setContentView(R.layout.activity_settings);
 
-        searchIndex = Prefs.searchIndex(this);
-        proxyType = Prefs.proxyType(this);
-
-        searchChips = new TextView[]{
-                findViewById(R.id.chip_se_0),
-                findViewById(R.id.chip_se_1),
-                findViewById(R.id.chip_se_2),
-                findViewById(R.id.chip_se_3),
-                findViewById(R.id.chip_se_4),
-                findViewById(R.id.chip_se_5)
-        };
-        proxyChips = new TextView[]{
-                findViewById(R.id.chip_px_0),
-                findViewById(R.id.chip_px_1),
-                findViewById(R.id.chip_px_2)
-        };
-
-        templateField = findViewById(R.id.search_template);
-        hostField = findViewById(R.id.proxy_host);
-        portField = findViewById(R.id.proxy_port);
-        userField = findViewById(R.id.proxy_user);
-        passField = findViewById(R.id.proxy_pass);
-        proxyTip = findViewById(R.id.proxy_tip);
-        versionView = findViewById(R.id.tv_version);
-
-        templateField.setText(Prefs.searchTemplate(this));
-        hostField.setText(Prefs.proxyHost(this));
-        userField.setText(Prefs.proxyUser(this));
-        passField.setText(Prefs.proxyPass(this));
-        int port = Prefs.proxyPort(this);
-        if (port > 0) {
-            portField.setText(String.valueOf(port));
-        }
-
-        for (int i = 0; i < searchChips.length; i++) {
-            final int index = i;
-            searchChips[i].setOnClickListener(v -> {
-                searchIndex = index;
-                if (index < Prefs.SEARCH_TEMPLATES.length) {
-                    templateField.setText(Prefs.SEARCH_TEMPLATES[index]);
-                } else {
-                    templateField.setText("");
-                    templateField.requestFocus();
-                }
-                refreshChips();
-            });
-        }
-        for (int i = 0; i < proxyChips.length; i++) {
-            final int index = i;
-            proxyChips[i].setOnClickListener(v -> {
-                proxyType = index;
-                refreshChips();
-            });
-        }
-
-        if (!supportsProxyOverride()) {
-            proxyTip.setText("当前系统 WebView 版本不支持应用内代理，需在应用商店升级「Android System WebView」后使用。");
-            proxyTip.setTextColor(0xFFD14343);
-        }
-
-        refreshChips();
+        searchValue = findViewById(R.id.tv_search_value);
+        wallpaperValue = findViewById(R.id.tv_wallpaper_value);
+        historyValue = findViewById(R.id.tv_history_value);
+        proxyValue = findViewById(R.id.tv_proxy_value);
+        versionValue = findViewById(R.id.tv_version_value);
+        footer = findViewById(R.id.tv_footer);
 
         findViewById(R.id.btn_settings_back).setOnClickListener(v -> finish());
-        findViewById(R.id.btn_settings_save).setOnClickListener(v -> save());
-
-        findViewById(R.id.btn_proxy_test).setOnClickListener(v -> testProxy());
-
-        findViewById(R.id.btn_history).setOnClickListener(v -> showHistory());
-        findViewById(R.id.btn_to_home).setOnClickListener(v -> addToHome());
-        findViewById(R.id.btn_downloads).setOnClickListener(v -> openDownloads());
-        findViewById(R.id.btn_clear).setOnClickListener(v -> clearData());
-
-        findViewById(R.id.btn_wall_pick).setOnClickListener(v -> pickWallpaper());
-        findViewById(R.id.btn_wall_reset).setOnClickListener(v -> resetWallpaper());
-
-        findViewById(R.id.btn_github).setOnClickListener(v -> openLink(REPO_URL));
-        findViewById(R.id.btn_check_update).setOnClickListener(v -> checkUpdate());
-
-        versionView.setText("版本 " + versionName());
+        findViewById(R.id.row_search).setOnClickListener(v -> pickSearchEngine());
+        findViewById(R.id.row_wallpaper).setOnClickListener(v -> pickWallpaper());
+        findViewById(R.id.row_history).setOnClickListener(v -> showHistory());
+        findViewById(R.id.row_proxy).setOnClickListener(v -> {
+            startActivityForResult(new Intent(this, ProxySettingsActivity.class), RC_PROXY);
+        });
+        findViewById(R.id.row_home).setOnClickListener(v -> addToHome());
+        findViewById(R.id.row_downloads).setOnClickListener(v -> openDownloads());
+        findViewById(R.id.row_clear).setOnClickListener(v -> clearData());
+        findViewById(R.id.row_update).setOnClickListener(v -> checkUpdate());
+        findViewById(R.id.row_github).setOnClickListener(v -> openLink(REPO_URL));
+        findViewById(R.id.row_license).setOnClickListener(v -> showLicense());
     }
 
-    private void refreshChips() {
-        for (int i = 0; i < searchChips.length; i++) {
-            searchChips[i].setSelected(i == searchIndex);
-        }
-        for (int i = 0; i < proxyChips.length; i++) {
-            proxyChips[i].setSelected(i == proxyType);
-        }
-        boolean enabled = proxyType != Prefs.PROXY_NONE;
-        EditText[] fields = {hostField, portField, userField, passField};
-        for (EditText field : fields) {
-            field.setEnabled(enabled);
-            field.setAlpha(enabled ? 1f : 0.45f);
-        }
+    @Override
+    protected void onResume() {
+        super.onResume();
+        refreshValues();
     }
 
-    private void save() {
-        String template;
-        if (searchIndex < Prefs.SEARCH_TEMPLATES.length) {
-            template = Prefs.SEARCH_TEMPLATES[searchIndex];
+    private void refreshValues() {
+        int index = Prefs.searchIndex(this);
+        if (index >= 0 && index < Prefs.SEARCH_NAMES.length) {
+            searchValue.setText(Prefs.SEARCH_NAMES[index]);
         } else {
-            template = templateField.getText().toString().trim();
-            if (TextUtils.isEmpty(template)) {
-                toast("请填写自定义搜索地址");
-                return;
-            }
-            if (!template.startsWith("http://") && !template.startsWith("https://")) {
-                toast("搜索地址需以 http:// 或 https:// 开头");
-                return;
-            }
-            if (!template.contains("%s") && !template.contains("{query}")) {
-                toast("搜索地址里需要用 %s 表示关键词");
-                return;
-            }
+            String host = Shortcuts.hostOf(Prefs.searchTemplate(this));
+            searchValue.setText(TextUtils.isEmpty(host) ? "自定义" : host);
+        }
+        wallpaperValue.setText(new File(getFilesDir(), WALL_FILE).exists() ? "已自定义" : "默认壁纸");
+        historyValue.setText(History.load(this).size() + " 条");
+
+        int type = Prefs.proxyType(this);
+        String host = Prefs.proxyHost(this);
+        int port = Prefs.proxyPort(this);
+        if (type == Prefs.PROXY_NONE) {
+            proxyValue.setText("未使用");
+        } else if (TextUtils.isEmpty(host)) {
+            proxyValue.setText(type == Prefs.PROXY_SOCKS ? "SOCKS5 · 未配置" : "HTTP · 未配置");
+        } else {
+            proxyValue.setText((type == Prefs.PROXY_SOCKS ? "SOCKS5 " : "HTTP ") + host + ":" + port);
         }
 
-        String host = hostField.getText().toString().trim();
-        int port = 0;
-        if (proxyType != Prefs.PROXY_NONE) {
-            if (TextUtils.isEmpty(host)) {
-                toast("请填写代理主机地址");
-                return;
-            }
-            String portText = portField.getText().toString().trim();
-            if (TextUtils.isEmpty(portText)) {
-                toast("请填写代理端口");
-                return;
-            }
-            try {
-                port = Integer.parseInt(portText);
-            } catch (NumberFormatException e) {
-                toast("端口格式不正确");
-                return;
-            }
-            if (port < 1 || port > 65535) {
-                toast("端口需在 1–65535 之间");
-                return;
-            }
-        }
-
-        Prefs.save(this, searchIndex, template, proxyType, host, port,
-                userField.getText().toString().trim(), passField.getText().toString());
-        setResult(RESULT_OK);
-        toast("已保存");
-        finish();
+        String version = versionName();
+        versionValue.setText(version);
+        footer.setText("简洁浏览器 " + version + "\nMIT License · 基于系统 WebView");
     }
 
-    // ==================== 浏览器功能 ====================
+    // ==================== 搜索引擎 ====================
 
-    private void showHistory() {
-        java.util.List<History.Entry> entries = History.load(this);
-        if (entries.isEmpty()) {
-            toast("暂无浏览记录");
-            return;
-        }
-        final java.util.List<History.Entry> shown =
-                entries.size() > 60 ? entries.subList(0, 60) : entries;
-        String[] items = new String[shown.size()];
-        for (int i = 0; i < shown.size(); i++) {
-            History.Entry e = shown.get(i);
-            items[i] = e.title + "\n" + e.url;
-        }
+    private void pickSearchEngine() {
+        int current = Math.min(Prefs.searchIndex(this), SEARCH_ITEMS.length - 1);
         new AlertDialog.Builder(this)
-                .setTitle("浏览历史")
-                .setItems(items, (dialog, which) -> openLink(shown.get(which).url))
-                .setPositiveButton("清空", (d, w) -> {
-                    History.clear(this);
-                    toast("历史已清空");
+                .setTitle("搜索引擎")
+                .setSingleChoiceItems(SEARCH_ITEMS, current, (dialog, which) -> {
+                    dialog.dismiss();
+                    if (which < Prefs.SEARCH_TEMPLATES.length) {
+                        Prefs.setSearchIndex(this, which);
+                        refreshValues();
+                    } else {
+                        askCustomTemplate();
+                    }
                 })
                 .setNegativeButton("取消", null)
                 .show();
     }
 
-    private void addToHome() {
-        String url = getIntent().getStringExtra("current_url");
-        String title = getIntent().getStringExtra("current_title");
-        if (url == null || url.isEmpty() || "about:blank".equals(url)) {
-            toast("当前没有打开的网页");
-            return;
-        }
-        String name = (title == null || title.trim().isEmpty())
-                ? Shortcuts.hostOf(url) : title.trim();
-        Shortcuts.add(this, name, url);
-        toast("已添加到主页：" + name);
-    }
+    private void askCustomTemplate() {
+        EditText input = new EditText(this);
+        input.setInputType(InputType.TYPE_TEXT_VARIATION_URI);
+        input.setSingleLine(true);
+        input.setHint("https://example.com/search?q=%s");
+        String tpl = Prefs.searchTemplate(this);
+        int index = Prefs.searchIndex(this);
+        input.setText(index < Prefs.SEARCH_TEMPLATES.length ? "" : tpl);
 
-    private void openDownloads() {
-        try {
-            Intent intent = new Intent(DownloadManager.ACTION_VIEW_DOWNLOADS);
-            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            startActivity(intent);
-        } catch (Exception e) {
-            toast("系统没有下载管理界面");
-        }
-    }
+        FrameLayout box = new FrameLayout(this);
+        int pad = dp(20);
+        box.setPadding(pad, dp(8), pad, 0);
+        box.addView(input, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-    private void clearData() {
-        try {
-            CookieManager.getInstance().removeAllCookies(null);
-            CookieManager.getInstance().flush();
-            WebStorage.getInstance().deleteAllData();
-            History.clear(this);
-            WebView probe = new WebView(this);
-            probe.clearCache(true);
-            probe.destroy();
-            toast("缓存、Cookie 与历史已清除");
-        } catch (Exception e) {
-            toast("清除失败：" + e.getMessage());
-        }
+        new AlertDialog.Builder(this)
+                .setTitle("自定义搜索地址")
+                .setMessage("用 %s 表示搜索词，例如 https://www.baidu.com/s?wd=%s")
+                .setView(box)
+                .setNegativeButton("取消", null)
+                .setPositiveButton("确定", (d, w) -> {
+                    String value = input.getText().toString().trim();
+                    if (!value.startsWith("http://") && !value.startsWith("https://")) {
+                        toast("地址需要以 http:// 或 https:// 开头");
+                        return;
+                    }
+                    if (!value.contains("%s") && !value.contains("{query}")) {
+                        toast("地址里需要用 %s 表示搜索词");
+                        return;
+                    }
+                    Prefs.save(this, Prefs.SEARCH_CUSTOM, value, Prefs.proxyType(this),
+                            Prefs.proxyHost(this), Prefs.proxyPort(this),
+                            Prefs.proxyUser(this), Prefs.proxyPass(this));
+                    refreshValues();
+                })
+                .show();
     }
 
     // ==================== 壁纸 ====================
 
     private void pickWallpaper() {
+        String[] items = {"从相册选择", "恢复默认壁纸"};
+        new AlertDialog.Builder(this)
+                .setTitle("主页壁纸")
+                .setItems(items, (d, which) -> {
+                    if (which == 0) {
+                        pickWallpaperFile();
+                    } else {
+                        resetWallpaper();
+                    }
+                })
+                .show();
+    }
+
+    private void pickWallpaperFile() {
         Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
         intent.addCategory(Intent.CATEGORY_OPENABLE);
         intent.setType("image/*");
@@ -291,12 +201,18 @@ public class SettingsActivity extends Activity {
             return;
         }
         setResult(RESULT_OK);
+        refreshValues();
         toast("已恢复默认壁纸");
     }
 
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == RC_PROXY && resultCode == RESULT_OK) {
+            setResult(RESULT_OK);
+            refreshValues();
+            return;
+        }
         if (requestCode == RC_WALL_PICK && resultCode == RESULT_OK && data != null) {
             Uri uri = data.getData();
             if (uri == null) {
@@ -314,6 +230,7 @@ public class SettingsActivity extends Activity {
                     out.write(buffer, 0, len);
                 }
                 setResult(RESULT_OK);
+                refreshValues();
                 toast("壁纸已更新");
             } catch (Exception e) {
                 toast("保存壁纸失败：" + e.getMessage());
@@ -321,7 +238,81 @@ public class SettingsActivity extends Activity {
         }
     }
 
-    // ==================== 关于 / 更新 ====================
+    // ==================== 其他功能 ====================
+
+    private void showHistory() {
+        java.util.List<History.Entry> entries = History.load(this);
+        if (entries.isEmpty()) {
+            toast("暂无浏览记录");
+            return;
+        }
+        final java.util.List<History.Entry> shown =
+                entries.size() > 60 ? entries.subList(0, 60) : entries;
+        String[] items = new String[shown.size()];
+        for (int i = 0; i < shown.size(); i++) {
+            History.Entry e = shown.get(i);
+            items[i] = e.title + "\n" + e.url;
+        }
+        new AlertDialog.Builder(this)
+                .setTitle("浏览历史")
+                .setItems(items, (dialog, which) -> openLink(shown.get(which).url))
+                .setNeutralButton("清空", (d, w) -> {
+                    History.clear(this);
+                    refreshValues();
+                    toast("历史已清空");
+                })
+                .setNegativeButton("关闭", null)
+                .show();
+    }
+
+    private void addToHome() {
+        String url = getIntent().getStringExtra("current_url");
+        String title = getIntent().getStringExtra("current_title");
+        if (url == null || url.isEmpty() || "about:blank".equals(url)) {
+            toast("当前没有打开的网页");
+            return;
+        }
+        String name = (title == null || title.trim().isEmpty())
+                ? Shortcuts.hostOf(url) : title.trim();
+        Shortcuts.add(this, name, url);
+        setResult(RESULT_OK);
+        toast("已添加到主页：" + name);
+    }
+
+    private void openDownloads() {
+        try {
+            Intent intent = new Intent(DownloadManager.ACTION_VIEW_DOWNLOADS);
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(intent);
+        } catch (Exception e) {
+            toast("系统没有下载管理界面");
+        }
+    }
+
+    private void clearData() {
+        new AlertDialog.Builder(this)
+                .setTitle("清除缓存与 Cookie")
+                .setMessage("会清空网页缓存、Cookie、站点数据和浏览历史，主页快捷方式不受影响。")
+                .setNegativeButton("取消", null)
+                .setPositiveButton("清除", (d, w) -> {
+                    try {
+                        android.webkit.CookieManager.getInstance().removeAllCookies(null);
+                        android.webkit.CookieManager.getInstance().flush();
+                        android.webkit.WebStorage.getInstance().deleteAllData();
+                        History.clear(this);
+                        android.webkit.WebView probe = new android.webkit.WebView(this);
+                        probe.clearCache(true);
+                        probe.destroy();
+                        refreshValues();
+                        toast("已清除");
+                    } catch (Exception e) {
+                        toast("清除失败：" + e.getMessage());
+                    }
+                })
+                .show();
+    }
+
+    // ==================== 关于 ====================
 
     private String versionName() {
         try {
@@ -339,11 +330,23 @@ public class SettingsActivity extends Activity {
         }
     }
 
+    private void showLicense() {
+        new AlertDialog.Builder(this)
+                .setTitle("MIT License")
+                .setMessage("Copyright (c) 2026 LinDS\n\n"
+                        + "特此免费授予任何获得本软件及相关文档文件副本的人不受限制地处理本软件的权利，"
+                        + "包括但不限于使用、复制、修改、合并、发布、分发、再许可和/或销售本软件副本的权利，"
+                        + "但须在软件的所有副本或主要部分中保留上述版权声明和本许可声明。\n\n"
+                        + "本软件按「原样」提供，不附带任何明示或暗示的担保。")
+                .setPositiveButton("知道了", null)
+                .show();
+    }
+
     private void checkUpdate() {
         toast("正在检查更新…");
         new Thread(() -> {
             String tag = null;
-            String htmlUrl = null;
+            String downloadUrl = null;
             String error = null;
             try {
                 HttpURLConnection conn = (HttpURLConnection) new URL(REPO_API).openConnection();
@@ -365,23 +368,28 @@ public class SettingsActivity extends Activity {
                 reader.close();
                 JSONObject o = new JSONObject(sb.toString());
                 tag = o.optString("tag_name", "");
-                htmlUrl = o.optString("html_url", REPO_URL);
+                JSONObject assets = o.optJSONObject("assets");
+                downloadUrl = o.optString("html_url", REPO_URL);
             } catch (Exception e) {
                 error = e.getClass().getSimpleName()
                         + (e.getMessage() == null ? "" : "：" + e.getMessage());
             }
 
             final String fTag = tag;
-            final String fUrl = htmlUrl;
+            final String fUrl = downloadUrl;
             final String fError = error;
             runOnUiThread(() -> {
                 String current = versionName();
                 if (fError != null) {
                     new AlertDialog.Builder(this)
                             .setTitle("检查更新失败")
-                            .setMessage(fError + "\n\n可能是网络或代理不可用。")
+                            .setMessage(fError + "\n\n可以检查一下网络，或稍后再试。")
                             .setPositiveButton("知道了", null)
                             .show();
+                    return;
+                }
+                if (fTag == null || fTag.isEmpty()) {
+                    toast("仓库里还没有发布版本");
                     return;
                 }
                 if (compareVersion(fTag, current) > 0) {
@@ -392,7 +400,11 @@ public class SettingsActivity extends Activity {
                             .setNegativeButton("稍后", null)
                             .show();
                 } else {
-                    toast("已是最新版本（" + current + "）");
+                    new AlertDialog.Builder(this)
+                            .setTitle("已是最新版本")
+                            .setMessage("当前 " + current + "，远端 " + fTag + "。")
+                            .setPositiveButton("好", null)
+                            .show();
                 }
             });
         }).start();
@@ -426,217 +438,8 @@ public class SettingsActivity extends Activity {
         return 0;
     }
 
-    // ==================== 代理自检 ====================
-
-    private boolean supportsProxyOverride() {
-        try {
-            return androidx.webkit.WebViewFeature.isFeatureSupported(
-                    androidx.webkit.WebViewFeature.PROXY_OVERRIDE);
-        } catch (Throwable t) {
-            return false;
-        }
-    }
-
-    private void testProxy() {
-        String host = hostField.getText().toString().trim();
-        String portText = portField.getText().toString().trim();
-        if (TextUtils.isEmpty(host) || TextUtils.isEmpty(portText)) {
-            toast("请先填写代理主机和端口");
-            return;
-        }
-        final int port;
-        try {
-            port = Integer.parseInt(portText);
-        } catch (NumberFormatException e) {
-            toast("端口格式不正确");
-            return;
-        }
-        final int type = proxyType;
-        final String user = userField.getText().toString().trim();
-        final String pass = passField.getText().toString();
-        toast("正在测试代理…");
-
-        new Thread(() -> {
-            StringBuilder sb = new StringBuilder();
-
-            boolean tcpOk = false;
-            try {
-                Socket probe = new Socket();
-                probe.connect(new InetSocketAddress(host, port), 6000);
-                probe.close();
-                tcpOk = true;
-                sb.append("① TCP 连接：成功\n\n");
-            } catch (Exception e) {
-                sb.append("① TCP 连接：失败\n").append(describe(e)).append("\n\n");
-            }
-
-            if (tcpOk) {
-                if (type == Prefs.PROXY_SOCKS) {
-                    sb.append("② SOCKS5 握手：").append(socksHandshake(host, port, user, pass)).append("\n");
-                } else {
-                    String auth = "";
-                    if (!user.isEmpty()) {
-                        auth = "Proxy-Authorization: Basic " + Base64.encodeToString(
-                                (user + ":" + pass).getBytes(), Base64.NO_WRAP) + "\r\n";
-                    }
-                    String line = rawProbe(host, port,
-                            "GET http://www.baidu.com/ HTTP/1.1\r\n"
-                                    + "Host: www.baidu.com\r\n"
-                                    + auth
-                                    + "User-Agent: SimpleBrowser\r\n"
-                                    + "Connection: close\r\n\r\n");
-                    sb.append("② HTTP 转发：").append(explainHttp(line)).append("\n");
-
-                    String tunnelBaidu = rawProbe(host, port,
-                            "CONNECT www.baidu.com:443 HTTP/1.1\r\n"
-                                    + "Host: www.baidu.com:443\r\n" + auth + "\r\n");
-                    sb.append("③ CONNECT 百度:443：").append(explainConnect(tunnelBaidu)).append("\n");
-
-                    String tunnel = rawProbe(host, port,
-                            "CONNECT www.google.com:443 HTTP/1.1\r\n"
-                                    + "Host: www.google.com:443\r\n" + auth + "\r\n");
-                    sb.append("④ CONNECT 谷歌:443：").append(explainConnect(tunnel)).append("\n");
-                }
-            } else {
-                sb.append("代理端口没连上，后面的协议测试跳过。\n")
-                        .append("请确认地址、端口，以及手机网络能否访问该服务器。");
-            }
-
-            final String message = sb.toString().trim();
-            new Handler(Looper.getMainLooper()).post(() -> new AlertDialog.Builder(this)
-                    .setTitle("代理测试")
-                    .setMessage(message)
-                    .setPositiveButton("知道了", null)
-                    .show());
-        }).start();
-    }
-
-    private String rawProbe(String host, int port, String request) {
-        Socket socket = null;
-        try {
-            socket = new Socket();
-            socket.connect(new InetSocketAddress(host, port), 6000);
-            socket.setSoTimeout(8000);
-            OutputStream os = socket.getOutputStream();
-            os.write(request.getBytes("UTF-8"));
-            os.flush();
-            BufferedReader reader = new BufferedReader(
-                    new InputStreamReader(socket.getInputStream(), "UTF-8"));
-            String line = reader.readLine();
-            return line == null ? "(无响应)" : line.trim();
-        } catch (Exception e) {
-            return "异常 " + describe(e);
-        } finally {
-            if (socket != null) {
-                try {
-                    socket.close();
-                } catch (IOException ignored) {
-                    // 忽略
-                }
-            }
-        }
-    }
-
-    private String socksHandshake(String host, int port, String user, String pass) {
-        Socket socket = null;
-        try {
-            socket = new Socket();
-            socket.connect(new InetSocketAddress(host, port), 6000);
-            socket.setSoTimeout(8000);
-            OutputStream os = socket.getOutputStream();
-            InputStream is = socket.getInputStream();
-
-            byte[] greeting = user.isEmpty()
-                    ? new byte[]{5, 1, 0}
-                    : new byte[]{5, 2, 0, 2};
-            os.write(greeting);
-            os.flush();
-
-            int version = is.read();
-            int method = is.read();
-            if (version < 0 || method < 0) {
-                return "无响应";
-            }
-            if (version != 5) {
-                return "不是 SOCKS5 服务（版本字节 " + version + "）";
-            }
-            if (method == 0) {
-                return "可用，无需认证";
-            }
-            if (method == 2) {
-                if (user.isEmpty()) {
-                    return "服务器要求用户名密码，请在设置里填写";
-                }
-                byte[] u = user.getBytes("UTF-8");
-                byte[] p = pass.getBytes("UTF-8");
-                byte[] auth = new byte[3 + u.length + p.length];
-                auth[0] = 1;
-                auth[1] = (byte) u.length;
-                System.arraycopy(u, 0, auth, 2, u.length);
-                auth[2 + u.length] = (byte) p.length;
-                System.arraycopy(p, 0, auth, 3 + u.length, p.length);
-                os.write(auth);
-                os.flush();
-
-                int subVer = is.read();
-                int status = is.read();
-                if (subVer < 0 || status < 0) {
-                    return "认证无响应";
-                }
-                if (status == 0) {
-                    return "认证通过，可用";
-                }
-                return "认证失败（用户名或密码错误，码 " + status + "）";
-            }
-            if (method == 0xFF) {
-                return "服务器不接受提供的认证方式";
-            }
-            return "未知方法码 " + method;
-        } catch (Exception e) {
-            return "异常 " + describe(e);
-        } finally {
-            if (socket != null) {
-                try {
-                    socket.close();
-                } catch (IOException ignored) {
-                    // 忽略
-                }
-            }
-        }
-    }
-
-    private String explainHttp(String line) {
-        if (line.startsWith("HTTP/")) {
-            if (line.contains(" 200") || line.contains(" 301") || line.contains(" 302")) {
-                return line + "（代理转发正常）";
-            }
-            if (line.contains(" 403")) {
-                return line + "（被服务器拒绝：通常是当前 IP 不在白名单）";
-            }
-            if (line.contains(" 407")) {
-                return line + "（需要账号密码认证）";
-            }
-            return line;
-        }
-        return line;
-    }
-
-    private String explainConnect(String line) {
-        if (line.startsWith("HTTP/")) {
-            if (line.contains(" 200")) {
-                return line + "（可以走 HTTPS）";
-            }
-            if (line.contains(" 403")) {
-                return line + "（隧道被拒绝：ACL 限制或禁用了 CONNECT）";
-            }
-            return line;
-        }
-        return line;
-    }
-
-    private String describe(Exception e) {
-        String msg = e.getMessage();
-        return e.getClass().getSimpleName() + (msg == null ? "" : "：" + msg);
+    private int dp(int v) {
+        return Math.round(v * getResources().getDisplayMetrics().density);
     }
 
     private void toast(String msg) {
