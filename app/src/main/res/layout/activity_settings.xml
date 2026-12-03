@@ -1,0 +1,389 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg"
+    android:scrollbars="none">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingBottom="32dp">
+
+        <!-- 顶栏 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="8dp"
+            android:paddingEnd="16dp">
+
+            <ImageButton
+                android:id="@+id/btn_settings_back"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="@drawable/bg_icon_button"
+                android:contentDescription="返回"
+                android:padding="11dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_back" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:text="设置"
+                android:textColor="@color/ink"
+                android:textSize="19sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- 搜索引擎 -->
+        <TextView
+            style="@style/SectionTitle"
+            android:layout_marginStart="22dp"
+            android:layout_marginTop="10dp"
+            android:layout_marginBottom="10dp"
+            android:text="搜索引擎" />
+
+        <HorizontalScrollView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:clipToPadding="false"
+            android:paddingStart="22dp"
+            android:paddingEnd="22dp"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/chip_se_0"
+                    style="@style/Chip"
+                    android:text="百度" />
+
+                <TextView
+                    android:id="@+id/chip_se_1"
+                    style="@style/Chip"
+                    android:text="必应" />
+
+                <TextView
+                    android:id="@+id/chip_se_2"
+                    style="@style/Chip"
+                    android:text="谷歌" />
+
+                <TextView
+                    android:id="@+id/chip_se_3"
+                    style="@style/Chip"
+                    android:text="搜狗" />
+
+                <TextView
+                    android:id="@+id/chip_se_4"
+                    style="@style/Chip"
+                    android:text="DuckDuckGo" />
+
+                <TextView
+                    android:id="@+id/chip_se_5"
+                    style="@style/Chip"
+                    android:text="自定义" />
+            </LinearLayout>
+        </HorizontalScrollView>
+
+        <EditText
+            android:id="@+id/search_template"
+            style="@style/Field"
+            android:layout_width="match_parent"
+            android:layout_marginStart="22dp"
+            android:layout_marginEnd="22dp"
+            android:layout_marginTop="10dp"
+            android:hint="自定义搜索地址，%s 代表关键词"
+            android:inputType="textUri" />
+
+        <!-- 代理 -->
+        <TextView
+            style="@style/SectionTitle"
+            android:layout_marginStart="22dp"
+            android:layout_marginTop="26dp"
+            android:layout_marginBottom="10dp"
+            android:text="代理服务器" />
+
+        <HorizontalScrollView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:clipToPadding="false"
+            android:paddingStart="22dp"
+            android:paddingEnd="22dp"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/chip_px_0"
+                    style="@style/Chip"
+                    android:text="不使用" />
+
+                <TextView
+                    android:id="@+id/chip_px_1"
+                    style="@style/Chip"
+                    android:text="HTTP" />
+
+                <TextView
+                    android:id="@+id/chip_px_2"
+                    style="@style/Chip"
+                    android:text="SOCKS5" />
+
+                <TextView
+                    android:id="@+id/btn_proxy_test"
+                    style="@style/Chip"
+                    android:layout_marginStart="8dp"
+                    android:background="@drawable/bg_field"
+                    android:text="测试连接"
+                    android:textColor="@color/ink" />
+            </LinearLayout>
+        </HorizontalScrollView>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="22dp"
+            android:layout_marginEnd="22dp"
+            android:layout_marginTop="10dp"
+            android:orientation="horizontal">
+
+            <EditText
+                android:id="@+id/proxy_host"
+                style="@style/Field"
+                android:layout_width="0dp"
+                android:layout_height="42dp"
+                android:layout_weight="1"
+                android:hint="主机地址，如 127.0.0.1"
+                android:inputType="text" />
+
+            <EditText
+                android:id="@+id/proxy_port"
+                style="@style/Field"
+                android:layout_width="92dp"
+                android:layout_height="42dp"
+                android:layout_marginStart="8dp"
+                android:hint="端口"
+                android:inputType="number"
+                android:maxLength="5" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="22dp"
+            android:layout_marginEnd="22dp"
+            android:layout_marginTop="8dp"
+            android:orientation="horizontal">
+
+            <EditText
+                android:id="@+id/proxy_user"
+                style="@style/Field"
+                android:layout_width="0dp"
+                android:layout_height="42dp"
+                android:layout_weight="1"
+                android:hint="用户名（可选）"
+                android:inputType="text" />
+
+            <EditText
+                android:id="@+id/proxy_pass"
+                style="@style/Field"
+                android:layout_width="0dp"
+                android:layout_height="42dp"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
+                android:hint="密码（可选）"
+                android:inputType="textPassword" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/proxy_tip"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="22dp"
+            android:layout_marginEnd="22dp"
+            android:layout_marginTop="10dp"
+            android:lineSpacingExtra="3dp"
+            android:text="代理对所有网页请求生效，保存后自动刷新当前页面。保存前可点「测试连接」验证代理是否可用；需要认证的代理请填写用户名和密码。"
+            android:textColor="@color/hint"
+            android:textSize="11sp" />
+
+        <!-- 浏览器功能 -->
+        <TextView
+            style="@style/SectionTitle"
+            android:layout_marginStart="22dp"
+            android:layout_marginTop="26dp"
+            android:layout_marginBottom="10dp"
+            android:text="浏览器" />
+
+        <HorizontalScrollView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:clipToPadding="false"
+            android:paddingStart="22dp"
+            android:paddingEnd="22dp"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/btn_history"
+                    style="@style/Chip"
+                    android:text="浏览历史" />
+
+                <TextView
+                    android:id="@+id/btn_to_home"
+                    style="@style/Chip"
+                    android:text="加到主页" />
+
+                <TextView
+                    android:id="@+id/btn_downloads"
+                    style="@style/Chip"
+                    android:text="下载内容" />
+
+                <TextView
+                    android:id="@+id/btn_clear"
+                    style="@style/Chip"
+                    android:text="清除缓存" />
+            </LinearLayout>
+        </HorizontalScrollView>
+
+        <!-- 主页 -->
+        <TextView
+            style="@style/SectionTitle"
+            android:layout_marginStart="22dp"
+            android:layout_marginTop="26dp"
+            android:layout_marginBottom="10dp"
+            android:text="主页壁纸" />
+
+        <HorizontalScrollView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:clipToPadding="false"
+            android:paddingStart="22dp"
+            android:paddingEnd="22dp"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/btn_wall_pick"
+                    style="@style/Chip"
+                    android:text="选择图片" />
+
+                <TextView
+                    android:id="@+id/btn_wall_reset"
+                    style="@style/Chip"
+                    android:text="默认壁纸" />
+            </LinearLayout>
+        </HorizontalScrollView>
+
+        <!-- 关于 -->
+        <TextView
+            style="@style/SectionTitle"
+            android:layout_marginStart="22dp"
+            android:layout_marginTop="26dp"
+            android:layout_marginBottom="10dp"
+            android:text="关于" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="22dp"
+            android:layout_marginEnd="22dp"
+            android:background="@drawable/bg_field"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="简洁浏览器"
+                android:textColor="@color/ink"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tv_version"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="版本 2.2"
+                android:textColor="@color/sub"
+                android:textSize="12sp" />
+
+            <TextView
+                android:id="@+id/btn_github"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="github.com/LinDS-9A/SimpleBrowser"
+                android:textColor="@color/ink"
+                android:textSize="13sp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="MIT License · 基于系统 WebView 构建"
+                android:textColor="@color/hint"
+                android:textSize="11sp" />
+
+            <TextView
+                android:id="@+id/btn_check_update"
+                android:layout_width="wrap_content"
+                android:layout_height="36dp"
+                android:layout_marginTop="14dp"
+                android:background="@drawable/bg_button"
+                android:gravity="center"
+                android:paddingStart="22dp"
+                android:paddingEnd="22dp"
+                android:text="检查更新"
+                android:textColor="#FFFFFFFF"
+                android:textSize="13sp"
+                android:clickable="true"
+                android:focusable="true" />
+        </LinearLayout>
+
+        <!-- 保存 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="26dp"
+            android:gravity="end"
+            android:orientation="horizontal"
+            android:paddingStart="22dp"
+            android:paddingEnd="22dp">
+
+            <TextView
+                android:id="@+id/btn_settings_save"
+                android:layout_width="wrap_content"
+                android:layout_height="40dp"
+                android:background="@drawable/bg_button"
+                android:gravity="center"
+                android:paddingStart="28dp"
+                android:paddingEnd="28dp"
+                android:text="保存"
+                android:textColor="#FFFFFFFF"
+                android:textSize="14sp"
+                android:clickable="true"
+                android:focusable="true" />
+        </LinearLayout>
+
+    </LinearLayout>
+</ScrollView>

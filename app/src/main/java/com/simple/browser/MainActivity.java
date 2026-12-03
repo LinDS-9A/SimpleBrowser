@@ -2,6 +2,7 @@ package com.simple.browser;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.app.Dialog;
 import android.app.DownloadManager;
 import android.content.Context;
 import android.content.pm.PackageManager;
@@ -72,6 +73,7 @@ public class MainActivity extends Activity {
     private static final int RC_WALLPAPER = 1001;
     private static final int RC_FILE = 1002;
     private static final int RC_PERM = 1003;
+    private static final int RC_SETTINGS = 1004;
     private static final int MAX_TABS = 8;
     private static final int COLUMNS = 4;
     private static final String WALL_FILE = "wallpaper.jpg";
@@ -261,6 +263,16 @@ public class MainActivity extends Activity {
                             ? WebSettings.FORCE_DARK_ON : WebSettings.FORCE_DARK_OFF);
                 }
             }
+        }
+    }
+
+    private void openDownloads() {
+        try {
+            Intent intent = new Intent(DownloadManager.ACTION_VIEW_DOWNLOADS);
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(intent);
+        } catch (Exception e) {
+            Toast.makeText(this, "系统没有下载管理界面", Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -515,6 +527,8 @@ public class MainActivity extends Activity {
         switchTab(tabs.size() - 1);
         if (url != null && !url.isEmpty()) {
             fresh.loadUrl(url);
+        } else {
+            showHome();
         }
         return fresh;
     }
@@ -562,30 +576,102 @@ public class MainActivity extends Activity {
     }
 
     private void showTabsPanel() {
-        int count = tabs.size();
-        String[] items = new String[count + 1];
-        for (int i = 0; i < count; i++) {
-            String title = tabs.get(i).getTitle();
-            String url = tabs.get(i).getUrl();
-            String label = (title == null || title.trim().isEmpty())
-                    ? (url == null ? "空白页" : displayUrl(url)) : title.trim();
-            items[i] = (i == currentTabIndex ? "● " : "   ") + (i + 1) + ". " + label;
+        Dialog dialog = new Dialog(this,
+                android.R.style.Theme_Material_Light_Dialog_NoActionBar);
+        ScrollView scroll = new ScrollView(this);
+        scroll.setBackgroundResource(R.drawable.bg_dialog);
+        scroll.setVerticalScrollBarEnabled(false);
+
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(0, dp(20), 0, dp(16));
+
+        TextView title = new TextView(this);
+        title.setText("标签页");
+        title.setTextSize(20);
+        title.setTypeface(Typeface.DEFAULT_BOLD);
+        title.setTextColor(isNight() ? Color.parseColor("#F2F2F4") : Color.parseColor("#121215"));
+        title.setPadding(dp(22), 0, dp(22), dp(8));
+        box.addView(title);
+
+        for (int i = 0; i < tabs.size(); i++) {
+            final int index = i;
+            WebView tab = tabs.get(i);
+            String tabTitle = tab.getTitle();
+            String tabUrl = tab.getUrl();
+            String label = (tabTitle == null || tabTitle.trim().isEmpty())
+                    ? (tabUrl == null || tabUrl.isEmpty() ? "空白页" : displayUrl(tabUrl))
+                    : tabTitle.trim();
+
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(dp(22), dp(4), dp(12), dp(4));
+            row.setMinimumHeight(dp(46));
+
+            TextView name = new TextView(this);
+            name.setText((i == currentTabIndex ? "● " : "   ") + label);
+            name.setTextSize(14);
+            name.setSingleLine(true);
+            name.setEllipsize(TextUtils.TruncateAt.END);
+            name.setTextColor(i == currentTabIndex
+                    ? (isNight() ? Color.parseColor("#FFFFFF") : Color.parseColor("#121215"))
+                    : (isNight() ? Color.parseColor("#A0A0A6") : Color.parseColor("#6B6B70")));
+            row.addView(name, new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+            ImageButton close = new ImageButton(this);
+            close.setBackgroundResource(R.drawable.bg_icon_button);
+            close.setImageResource(R.drawable.ic_close);
+            close.setPadding(dp(10), dp(10), dp(10), dp(10));
+            close.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            close.setContentDescription("关闭标签");
+            if (isNight()) {
+                close.setColorFilter(new PorterDuffColorFilter(
+                        Color.parseColor("#F2F2F4"), PorterDuff.Mode.SRC_IN));
+            }
+            LinearLayout.LayoutParams closeLp =
+                    new LinearLayout.LayoutParams(dp(34), dp(34));
+            row.addView(close, closeLp);
+
+            row.setOnClickListener(v -> {
+                switchTab(index);
+                showBrowser();
+                dialog.dismiss();
+            });
+            close.setOnClickListener(v -> {
+                closeTab(index);
+                dialog.dismiss();
+                if (!tabs.isEmpty()) {
+                    showTabsPanel();
+                }
+            });
+
+            box.addView(row, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         }
-        items[count] = "＋ 新建标签";
-        new AlertDialog.Builder(this)
-                .setTitle("标签页")
-                .setItems(items, (dialog, which) -> {
-                    if (which == count) {
-                        newTab(null);
-                        showBrowser();
-                    } else {
-                        switchTab(which);
-                        showBrowser();
-                    }
-                })
-                .setNegativeButton("关闭当前", (d, w2) -> closeTab(currentTabIndex))
-                .setNeutralButton("取消", null)
-                .show();
+
+        TextView addNew = new TextView(this);
+        addNew.setText("＋ 新建标签");
+        addNew.setTextSize(14);
+        addNew.setTextColor(isNight() ? Color.parseColor("#9FB4FF") : Color.parseColor("#3B5BDB"));
+        addNew.setPadding(dp(22), dp(14), dp(22), dp(6));
+        addNew.setOnClickListener(v -> {
+            dialog.dismiss();
+            newTab(null);
+        });
+        box.addView(addNew);
+
+        scroll.addView(box);
+        dialog.setContentView(scroll);
+
+        Window window = dialog.getWindow();
+        if (window != null) {
+            window.setBackgroundDrawableResource(android.R.color.transparent);
+            window.setLayout((int) (getResources().getDisplayMetrics().widthPixels * 0.9),
+                    WindowManager.LayoutParams.WRAP_CONTENT);
+        }
+        dialog.show();
     }
 
     private void showHistoryPanel() {
@@ -991,6 +1077,12 @@ public class MainActivity extends Activity {
             filePathCallback = null;
             return;
         }
+        if (requestCode == RC_SETTINGS && resultCode == RESULT_OK) {
+            buildShortcuts();
+            loadWallpaper();
+            applyProxy(true);
+            return;
+        }
         if (requestCode == RC_WALLPAPER && resultCode == RESULT_OK && data != null) {
             Uri uri = data.getData();
             if (uri != null) {
@@ -1174,13 +1266,12 @@ public class MainActivity extends Activity {
     // ==================== 设置与代理 ====================
 
     private void openSettings() {
-        new SettingsDialog(this, proxySupported,
-                () -> applyProxy(true),
-                this::showHistoryPanel,
-                this::addCurrentAsShortcut,
-                this::clearBrowsingData,
-                this::pickWallpaper,
-                this::resetWallpaper).show();
+        Intent intent = new Intent(this, SettingsActivity.class);
+        String currentUrl = web == null ? null : web.getUrl();
+        String currentTitle = web == null ? null : web.getTitle();
+        intent.putExtra("current_url", currentUrl == null ? "" : currentUrl);
+        intent.putExtra("current_title", currentTitle == null ? "" : currentTitle);
+        startActivityForResult(intent, RC_SETTINGS);
     }
 
     private boolean supportsProxyOverride() {
