@@ -77,6 +77,7 @@ public class MainActivity extends Activity {
     private static final int RC_PERM = 1003;
     private static final int RC_SETTINGS = 1004;
     private static final int RC_BOOKMARKS = 1005;
+    private static final String INCOGNITO_PROFILE = "simple_incognito";
     private static final int MAX_TABS = 8;
     private static final int COLUMNS = 4;
     private static final String WALL_FILE = "wallpaper.jpg";
@@ -117,6 +118,7 @@ public class MainActivity extends Activity {
     private final List<WebView> tabs = new ArrayList<>();
     private final List<Boolean> tabIncognito = new ArrayList<>();
     private int uaIndex = 0;
+    private boolean multiProfileSupported;
     private int currentTabIndex = 0;
 
     private boolean showingHome = true;
@@ -163,6 +165,7 @@ public class MainActivity extends Activity {
         btnMenu = findViewById(R.id.btn_menu);
         btnMenu.setOnClickListener(v -> showToolsMenu());
         urlBox = findViewById(R.id.url_box);
+        multiProfileSupported = supportsMultiProfile();
         findViewById(R.id.home_btn_bookmarks).setOnClickListener(v -> openBookmarks());
         findViewById(R.id.home_btn_tabs).setOnClickListener(v -> {
             if (tabs.isEmpty()) {
@@ -550,6 +553,9 @@ public class MainActivity extends Activity {
         fresh.setVisibility(View.GONE);
         webContainer.addView(fresh, 0);
         setupWebView(fresh);
+        if (incognito) {
+            bindIncognitoProfile(fresh);
+        }
         tabs.add(fresh);
         tabIncognito.add(incognito);
         switchTab(tabs.size() - 1);
@@ -590,6 +596,7 @@ public class MainActivity extends Activity {
         } catch (Throwable ignored) {
             // 已销毁时忽略
         }
+        clearIncognitoProfileIfIdle();
         if (tabs.isEmpty()) {
             newTab(null);
             return;
@@ -720,9 +727,51 @@ public class MainActivity extends Activity {
         dialog.show();
     }
 
+    private boolean supportsMultiProfile() {
+        try {
+            return androidx.webkit.WebViewFeature.isFeatureSupported(
+                    androidx.webkit.WebViewFeature.MULTI_PROFILE);
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /** 无痕标签挂到独立 profile，Cookie、缓存、WebStorage、ServiceWorker 全部独立。 */
+    private void bindIncognitoProfile(WebView view) {
+        if (!multiProfileSupported) {
+            return;
+        }
+        try {
+            androidx.webkit.ProfileStore.getInstance().getOrCreateProfile(INCOGNITO_PROFILE);
+            androidx.webkit.WebViewCompat.setProfile(view, INCOGNITO_PROFILE);
+        } catch (Throwable ignored) {
+            multiProfileSupported = false;
+        }
+    }
+
+    /** 关闭最后一个无痕标签后删除整个 profile，数据不落地。 */
+    private void clearIncognitoProfileIfIdle() {
+        if (!multiProfileSupported) {
+            return;
+        }
+        for (boolean flag : tabIncognito) {
+            if (flag) {
+                return;
+            }
+        }
+        try {
+            androidx.webkit.ProfileStore.getInstance().deleteProfile(INCOGNITO_PROFILE);
+        } catch (Throwable ignored) {
+            // 删除失败时保留同名 profile，不影响下次使用
+        }
+    }
+
     private void openIncognitoTab() {
         newTab(null, true);
-        Toast.makeText(this, "已打开无痕标签，不记录浏览历史", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, multiProfileSupported
+                ? "无痕标签已打开：独立 Cookie 与缓存，关闭后清除"
+                : "已打开无痕标签：不记录历史（本机 WebView 不支持独立 profile）",
+                Toast.LENGTH_LONG).show();
     }
 
     private void translateCurrent() {

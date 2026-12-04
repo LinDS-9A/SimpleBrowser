@@ -9,7 +9,7 @@ PROJ=$(cd "$(dirname "$0")" && pwd)
 SRC=$PROJ/app/src/main
 OUT=$PROJ/build
 PKG=com/simple/browser
-LIB=$PROJ/libs/androidx-webkit-1.8.0.jar
+LIB=$PROJ/libs/androidx-webkit-1.12.0.jar
 
 rm -rf "$OUT"
 mkdir -p "$OUT/flat" "$OUT/gen" "$OUT/classes" "$OUT/dex"
@@ -25,8 +25,8 @@ echo "[2/6] 链接资源并生成 R.java"
   --java "$OUT/gen" \
   --min-sdk-version 26 \
   --target-sdk-version 34 \
-  --version-code 19 \
-  --version-name 2.8 \
+  --version-code 20 \
+  --version-name 2.9 \
   -R "$OUT/flat"/*.flat \
   --auto-add-overlay
 
