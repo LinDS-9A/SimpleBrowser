@@ -4,6 +4,7 @@ import android.content.Context;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.graphics.Color;
 import android.os.Bundle;
 import android.text.InputType;
 import android.text.TextUtils;
@@ -38,6 +39,10 @@ public class ProxySettingsActivity extends Activity {
     private String pass;
 
     private TextView modeValue;
+    private TextView saveConnBtn;
+    private TextView saveListBtn;
+    private boolean connDirty = true;
+    private boolean listDirty = true;
     private LinearLayout whitelistBox;
     private View whitelistHeader;
     private TextView typeValue;
@@ -85,14 +90,17 @@ public class ProxySettingsActivity extends Activity {
         passRow = findViewById(R.id.row_proxy_pass);
 
         ((ImageButton) findViewById(R.id.btn_proxy_back)).setOnClickListener(v -> finish());
-        findViewById(R.id.btn_proxy_save_conn).setOnClickListener(v -> saveConnection());
+        saveConnBtn = findViewById(R.id.btn_proxy_save_conn);
+        saveConnBtn.setOnClickListener(v -> saveConnection());
 
         findViewById(R.id.row_proxy_mode).setOnClickListener(v -> pickMode());
         findViewById(R.id.row_proxy_type).setOnClickListener(v -> pickType());
         refreshWhitelist();
         hostRow.setOnClickListener(v -> editText("主机地址", host, false, value -> {
             host = value;
+            markConnDirty();
             refresh();
+        updateSaveButtons();
         }));
         portRow.setOnClickListener(v -> editText("端口", port > 0 ? String.valueOf(port) : "",
                 true, value -> {
@@ -106,14 +114,17 @@ public class ProxySettingsActivity extends Activity {
                         port = 0;
                         toast("端口需在 1–65535 之间");
                     }
+                    markConnDirty();
                     refresh();
                 }));
         userRow.setOnClickListener(v -> editText("用户名（可选）", user, false, value -> {
             user = value;
+            markConnDirty();
             refresh();
         }));
         passRow.setOnClickListener(v -> editText("密码（可选）", pass, true, value -> {
             pass = value;
+            markConnDirty();
             refresh();
         }));
 
@@ -124,8 +135,34 @@ public class ProxySettingsActivity extends Activity {
     private void pickMode() {
         SheetDialog.list(this, "代理模式", Prefs.MODE_NAMES, mode, which -> {
             mode = which;
+            markConnDirty();
             refresh();
         });
+    }
+
+    private void markConnDirty() {
+        connDirty = true;
+        updateSaveButtons();
+    }
+
+    private void markListDirty() {
+        listDirty = true;
+        updateSaveButtons();
+    }
+
+    private void updateSaveButtons() {
+        applySaveChip(saveConnBtn, connDirty, "保存连接设置");
+        applySaveChip(saveListBtn, listDirty, "保存白名单");
+    }
+
+    /** 有改动时是蓝色胶囊「保存…」，已保存后变成白底气泡「已保存」。 */
+    private void applySaveChip(TextView btn, boolean dirty, String text) {
+        if (btn == null) {
+            return;
+        }
+        btn.setText(dirty ? text : "已保存");
+        btn.setBackgroundResource(dirty ? R.drawable.bg_chip_primary : R.drawable.bg_chip_saved);
+        btn.setTextColor(dirty ? Color.WHITE : getResources().getColor(R.color.ink));
     }
 
     private void refreshWhitelist() {
@@ -147,15 +184,14 @@ public class ProxySettingsActivity extends Activity {
         row.setPadding(dp(16), dp(8), dp(16), dp(10));
 
         TextView save = new TextView(this);
-        save.setText("保存白名单");
         save.setTextSize(13);
-        save.setTextColor(getResources().getColor(R.color.ink));
         save.setGravity(android.view.Gravity.CENTER);
-        save.setBackgroundResource(R.drawable.bg_icon_button);
-        save.setPadding(dp(16), 0, dp(16), 0);
+        save.setPadding(dp(18), 0, dp(18), 0);
         save.setLayoutParams(new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, dp(34)));
         save.setOnClickListener(v -> saveWhitelist());
+        saveListBtn = save;
+        applySaveChip(save, listDirty, "保存白名单");
         row.addView(save);
         return row;
     }
@@ -198,6 +234,7 @@ public class ProxySettingsActivity extends Activity {
         del.setOnClickListener(v -> {
             if (index >= 0 && index < whitelist.size()) {
                 whitelist.remove(index);
+                markListDirty();
                 refreshWhitelist();
             }
         });
@@ -259,6 +296,7 @@ public class ProxySettingsActivity extends Activity {
                 }
             }
             whitelist.add(value);
+            markListDirty();
             refreshWhitelist();
         });
     }
@@ -301,6 +339,7 @@ public class ProxySettingsActivity extends Activity {
             } else if (which == Prefs.PROXY_SOCKS && (port == 0 || port == 8080)) {
                 port = 1080;
             }
+            markConnDirty();
             refresh();
         });
     }
@@ -348,6 +387,8 @@ public class ProxySettingsActivity extends Activity {
                 type, host, port, user, pass);
         Prefs.setProxyMode(this, mode);
         setResult(RESULT_OK);
+        connDirty = false;
+        updateSaveButtons();
         if (mode == Prefs.MODE_SYSTEM) {
             toast("连接设置已保存：系统网络，返回浏览器后生效");
         } else if (mode == Prefs.MODE_WHITELIST) {
@@ -369,6 +410,8 @@ public class ProxySettingsActivity extends Activity {
         }
         Prefs.setProxyWhitelist(this, whitelist);
         setResult(RESULT_OK);
+        listDirty = false;
+        updateSaveButtons();
         String count = whitelist.isEmpty() ? "为空" : whitelist.size() + " 个域名";
         if (mode == Prefs.MODE_WHITELIST) {
             toast("白名单已保存（" + count + "）");
