@@ -1328,6 +1328,7 @@ public class MainActivity extends Activity {
 
         buildShortcuts();
         loadWallpaper();
+        initDailyQuote();
     }
 
     private void buildShortcuts() {
@@ -1885,6 +1886,107 @@ public class MainActivity extends Activity {
             }
         });
         return box;
+    }
+
+    // ==================== 每日一言 ====================
+
+    private TextView dailyQuote;
+
+    private void initDailyQuote() {
+        dailyQuote = findViewById(R.id.daily_quote);
+        java.util.List<String> cached = readQuotes();
+        if (!cached.isEmpty()) {
+            showQuote(cached);
+        }
+        new Thread(() -> {
+            java.util.List<String> remote = fetchQuotes();
+            if (remote != null && !remote.isEmpty()) {
+                writeQuotes(remote);
+                runOnUiThread(() -> showQuote(remote));
+            }
+        }).start();
+    }
+
+    private void showQuote(java.util.List<String> list) {
+        if (dailyQuote == null || list.isEmpty()) {
+            return;
+        }
+        long day = java.time.LocalDate.now().toEpochDay();
+        int index = (int) Math.floorMod(day, (long) list.size());
+        dailyQuote.setText(list.get(index));
+        dailyQuote.setVisibility(View.VISIBLE);
+    }
+
+    private java.util.List<String> readQuotes() {
+        java.util.List<String> list = new java.util.ArrayList<>();
+        java.io.File file = new java.io.File(getFilesDir(), "quotes.txt");
+        if (!file.exists()) {
+            return list;
+        }
+        try (java.io.BufferedReader br = new java.io.BufferedReader(
+                new java.io.InputStreamReader(new java.io.FileInputStream(file), "UTF-8"))) {
+            String line;
+            while ((line = br.readLine()) != null) {
+                line = line.trim();
+                if (!line.isEmpty()) {
+                    list.add(line);
+                }
+            }
+        } catch (Throwable ignored) {
+            // 读失败就用空列表
+        }
+        return list;
+    }
+
+    private void writeQuotes(java.util.List<String> list) {
+        try (java.io.FileOutputStream out = new java.io.FileOutputStream(
+                new java.io.File(getFilesDir(), "quotes.txt"))) {
+            StringBuilder sb = new StringBuilder();
+            for (String q : list) {
+                sb.append(q).append('\n');
+            }
+            out.write(sb.toString().getBytes("UTF-8"));
+        } catch (Throwable ignored) {
+            // 缓存写失败不影响显示
+        }
+    }
+
+    private java.util.List<String> fetchQuotes() {
+        java.net.HttpURLConnection c = null;
+        try {
+            String url = "https://raw.githubusercontent.com/LinDS-9A/SimpleBrowser/main/quotes.csv";
+            c = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
+            c.setConnectTimeout(8000);
+            c.setReadTimeout(8000);
+            if (c.getResponseCode() != 200) {
+                return null;
+            }
+            java.util.List<String> list = new java.util.ArrayList<>();
+            try (java.io.BufferedReader br = new java.io.BufferedReader(
+                    new java.io.InputStreamReader(c.getInputStream(), "UTF-8"))) {
+                String line;
+                while ((line = br.readLine()) != null) {
+                    line = line.trim();
+                    if (line.isEmpty() || line.startsWith("#")) {
+                        continue;
+                    }
+                    int comma = line.indexOf(',');
+                    if (comma > 0 && comma <= 6) {
+                        line = line.substring(comma + 1).trim();
+                    }
+                    if (!line.isEmpty()) {
+                        list.add(line);
+                    }
+                }
+            }
+            return list;
+        } catch (Throwable e) {
+            return null;
+        } finally {
+            if (c != null) {
+                c.disconnect();
+            }
+        }
     }
 
     private void openUrl(String url) {
