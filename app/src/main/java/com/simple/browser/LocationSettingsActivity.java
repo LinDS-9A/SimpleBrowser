@@ -113,6 +113,49 @@ public class LocationSettingsActivity extends Activity {
     private void render() {
         listBox.removeAllViews();
         int current = Locations.index(this);
+
+        // 首行：关闭模拟
+        LinearLayout offRow = new LinearLayout(this);
+        offRow.setOrientation(LinearLayout.HORIZONTAL);
+        offRow.setGravity(Gravity.CENTER_VERTICAL);
+        offRow.setBackgroundResource(R.drawable.bg_row);
+        offRow.setClickable(true);
+        offRow.setFocusable(true);
+        offRow.setPadding(dp(16), 0, dp(16), 0);
+        offRow.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(60)));
+
+        LinearLayout offTexts = new LinearLayout(this);
+        offTexts.setOrientation(LinearLayout.VERTICAL);
+        TextView offName = new TextView(this);
+        offName.setText((current < 0 ? "● " : "   ") + "关闭位置模拟");
+        offName.setTextSize(15);
+        offName.setTextColor(getResources().getColor(R.color.ink));
+        offTexts.addView(offName);
+        TextView offHint = new TextView(this);
+        offHint.setText("网页使用真实定位");
+        offHint.setTextSize(11);
+        offHint.setTextColor(getResources().getColor(R.color.hint));
+        offTexts.addView(offHint);
+        offRow.addView(offTexts, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        offRow.setOnClickListener(v -> {
+            Locations.setIndex(this, -1);
+            setResult(RESULT_OK);
+            toast("已关闭位置模拟");
+            finish();
+        });
+        listBox.addView(offRow);
+
+        View offLine = new View(this);
+        offLine.setBackgroundColor(getResources().getColor(R.color.sep));
+        LinearLayout.LayoutParams offLineLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, dp(1) / 2));
+        offLineLp.leftMargin = dp(16);
+        offLineLp.rightMargin = dp(16);
+        offLine.setLayoutParams(offLineLp);
+        listBox.addView(offLine);
         for (int i = 0; i < items.size(); i++) {
             final int index = i;
             Locations.Item item = items.get(i);
