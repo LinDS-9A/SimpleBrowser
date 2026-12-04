@@ -41,6 +41,11 @@
             android:windowSoftInputMode="adjustResize" />
 
         <activity
+            android:name=".DownloadsActivity"
+            android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize|screenLayout|uiMode"
+            android:exported="false" />
+
+        <activity
             android:name=".ProxySettingsActivity"
             android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize|screenLayout|uiMode"
             android:exported="false"

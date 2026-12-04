@@ -236,13 +236,7 @@ public class SettingsActivity extends Activity {
     }
 
     private void openDownloads() {
-        try {
-            Intent intent = new Intent(DownloadManager.ACTION_VIEW_DOWNLOADS);
-            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            startActivity(intent);
-        } catch (Exception e) {
-            toast("系统没有下载管理界面");
-        }
+        startActivity(new Intent(this, DownloadsActivity.class));
     }
 
     private void clearData() {

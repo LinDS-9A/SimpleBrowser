@@ -267,13 +267,7 @@ public class MainActivity extends Activity {
     }
 
     private void openDownloads() {
-        try {
-            Intent intent = new Intent(DownloadManager.ACTION_VIEW_DOWNLOADS);
-            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            startActivity(intent);
-        } catch (Exception e) {
-            Toast.makeText(this, "系统没有下载管理界面", Toast.LENGTH_SHORT).show();
-        }
+        startActivity(new Intent(this, DownloadsActivity.class));
     }
 
     private void clearBrowsingData() {
@@ -723,7 +717,8 @@ public class MainActivity extends Activity {
                 Toast.makeText(this, "系统中没有下载服务", Toast.LENGTH_SHORT).show();
                 return;
             }
-            manager.enqueue(request);
+            long downloadId = manager.enqueue(request);
+            DownloadStore.add(this, downloadId, url, fileName, userAgent, mimeType);
             Toast.makeText(this, "开始下载：" + fileName, Toast.LENGTH_SHORT).show();
         } catch (Exception e) {
             Toast.makeText(this, "下载失败：" + e.getMessage(), Toast.LENGTH_LONG).show();
