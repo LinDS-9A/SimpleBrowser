@@ -46,7 +46,7 @@ public final class History {
 
     public static List<Entry> load(Context c) {
         List<Entry> out = new ArrayList<>();
-        String raw = c.getSharedPreferences("settings", Context.MODE_PRIVATE)
+        String raw = c.getApplicationContext().getSharedPreferences("settings", Context.MODE_PRIVATE)
                 .getString(KEY, "");
         if (raw == null || raw.isEmpty()) {
             return out;
@@ -64,7 +64,7 @@ public final class History {
     }
 
     public static void clear(Context c) {
-        c.getSharedPreferences("settings", Context.MODE_PRIVATE)
+        c.getApplicationContext().getSharedPreferences("settings", Context.MODE_PRIVATE)
                 .edit().remove(KEY).apply();
     }
 
@@ -81,7 +81,7 @@ public final class History {
                 // 单条失败跳过
             }
         }
-        c.getSharedPreferences("settings", Context.MODE_PRIVATE)
+        c.getApplicationContext().getSharedPreferences("settings", Context.MODE_PRIVATE)
                 .edit().putString(KEY, array.toString()).apply();
     }
 

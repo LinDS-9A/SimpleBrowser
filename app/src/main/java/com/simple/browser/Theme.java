@@ -17,7 +17,7 @@ public final class Theme {
     }
 
     private static SharedPreferences sp(Context c) {
-        return c.getSharedPreferences("settings", Context.MODE_PRIVATE);
+        return c.getApplicationContext().getSharedPreferences("settings", Context.MODE_PRIVATE);
     }
 
     public static int mode(Context c) {

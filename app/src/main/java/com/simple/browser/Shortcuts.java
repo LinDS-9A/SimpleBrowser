@@ -31,7 +31,7 @@ public final class Shortcuts {
     }
 
     private static android.content.SharedPreferences sp(Context c) {
-        return c.getSharedPreferences("settings", Context.MODE_PRIVATE);
+        return c.getApplicationContext().getSharedPreferences("settings", Context.MODE_PRIVATE);
     }
 
     public static List<Item> load(Context c) {

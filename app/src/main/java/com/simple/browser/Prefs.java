@@ -37,7 +37,7 @@ public final class Prefs {
     }
 
     private static SharedPreferences sp(Context c) {
-        return c.getSharedPreferences("settings", Context.MODE_PRIVATE);
+        return c.getApplicationContext().getSharedPreferences("settings", Context.MODE_PRIVATE);
     }
 
     public static int searchIndex(Context c) {

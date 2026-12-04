@@ -201,6 +201,14 @@ public class MainActivity extends Activity {
 
         boolean restored = false;
         java.util.List<TabsStore.Item> saved = TabsStore.load(this);
+        if (saved.isEmpty()) {
+            String lastUrl = TabsStore.lastUrl(this);
+            if (!lastUrl.isEmpty()) {
+                TabsStore.Item fallback = new TabsStore.Item();
+                fallback.url = lastUrl;
+                saved.add(fallback);
+            }
+        }
         if (!saved.isEmpty()) {
             restored = restoreTabs(saved);
         }
@@ -594,6 +602,12 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    protected void onPause() {
+        super.onPause();
+        saveTabs();
+    }
+
+    @Override
     protected void onStop() {
         super.onStop();
         saveTabs();
@@ -616,6 +630,14 @@ public class MainActivity extends Activity {
             return false;
         }
         restoringTabs = true;
+        try {
+            return doRestoreTabs(saved);
+        } finally {
+            restoringTabs = false;
+        }
+    }
+
+    private boolean doRestoreTabs(java.util.List<TabsStore.Item> saved) {
         for (WebView old : tabs) {
             webContainer.removeView(old);
             try {
@@ -637,7 +659,6 @@ public class MainActivity extends Activity {
         }
         int index = TabsStore.index(this);
         switchTab(Math.max(0, Math.min(index, tabs.size() - 1)));
-        restoringTabs = false;
         return true;
     }
 

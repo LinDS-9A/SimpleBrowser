@@ -21,7 +21,7 @@ public final class TabsStore {
     }
 
     private static SharedPreferences sp(Context c) {
-        return c.getSharedPreferences("settings", Context.MODE_PRIVATE);
+        return c.getApplicationContext().getSharedPreferences("settings", Context.MODE_PRIVATE);
     }
 
     public static void save(Context c, List<Item> items, int index, boolean atHome) {
@@ -36,11 +36,18 @@ public final class TabsStore {
                 // 忽略单条
             }
         }
-        sp(c).edit()
+        SharedPreferences.Editor editor = sp(c).edit()
                 .putString("tab_session", array.toString())
                 .putInt("tab_session_index", index)
-                .putBoolean("tab_session_home", atHome)
-                .apply();
+                .putBoolean("tab_session_home", atHome);
+        if (items.isEmpty()) {
+            editor.remove("tab_last_url");
+        } else {
+            int safe = Math.max(0, Math.min(index, items.size() - 1));
+            editor.putString("tab_last_url", items.get(safe).url);
+        }
+        // 必须同步落盘：进程被系统直接杀掉时 apply() 可能还没写进磁盘
+        editor.commit();
     }
 
     public static List<Item> load(Context c) {
@@ -67,6 +74,11 @@ public final class TabsStore {
         return items;
     }
 
+    public static String lastUrl(Context c) {
+        String url = sp(c).getString("tab_last_url", "");
+        return url == null ? "" : url;
+    }
+
     public static int index(Context c) {
         return sp(c).getInt("tab_session_index", 0);
     }
@@ -80,6 +92,7 @@ public final class TabsStore {
                 .remove("tab_session")
                 .remove("tab_session_index")
                 .remove("tab_session_home")
-                .apply();
+                .remove("tab_last_url")
+                .commit();
     }
 }
