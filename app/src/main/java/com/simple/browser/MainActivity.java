@@ -499,6 +499,14 @@ public class MainActivity extends Activity {
                     lastUrls.put(view, url);
                     pendingUrls.remove(view);
                     saveTabs();
+                    String injectNow = Locations.script(MainActivity.this);
+                    if (injectNow != null) {
+                        try {
+                            view.evaluateJavascript(injectNow, null);
+                        } catch (Throwable ignored) {
+                            // 页面还没就绪时忽略
+                        }
+                    }
                 }
                 if (view != web) {
                     return;
@@ -528,6 +536,14 @@ public class MainActivity extends Activity {
                 refreshBookmarkIcon();
                 pendingUrls.remove(view);
                 saveTabs();
+                String inject = Locations.script(MainActivity.this);
+                if (inject != null) {
+                    try {
+                        view.evaluateJavascript(inject, null);
+                    } catch (Throwable ignored) {
+                        // 页面不可用
+                    }
+                }
             }
 
             @Override
@@ -949,6 +965,30 @@ public class MainActivity extends Activity {
         openUrl(target);
     }
 
+    private void showLocationPicker() {
+        java.util.List<Locations.Item> items = Locations.load(this);
+        if (items.isEmpty()) {
+            Toast.makeText(this, "还没有添加位置，请到设置里添加", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        String[] options = new String[items.size() + 1];
+        options[0] = "关闭模拟";
+        for (int i = 0; i < items.size(); i++) {
+            Locations.Item item = items.get(i);
+            options[i + 1] = item.name + "（" + item.lat + ", " + item.lon + "）";
+        }
+        int current = Locations.index(this);
+        int selected = current >= 0 && current < items.size() ? current + 1 : 0;
+        SheetDialog.list(this, "位置模拟", options, selected, which -> {
+            Locations.setIndex(this, which - 1);
+            reloadNow();
+            Toast.makeText(this, which == 0
+                    ? "已关闭位置模拟"
+                    : "位置已切换为 " + items.get(which - 1).name,
+                    Toast.LENGTH_SHORT).show();
+        });
+    }
+
     private void pickTheme() {
         int mode = Theme.mode(this);
         SheetDialog.list(this, "深色模式", Theme.NAMES, mode, which -> {
@@ -1028,6 +1068,14 @@ public class MainActivity extends Activity {
             proxyEntry.setText(mode >= 0 && mode < Prefs.MODE_NAMES.length
                     ? "代理模式 · " + Prefs.MODE_NAMES[mode] : "代理模式");
         }
+        TextView locationEntry = content.findViewById(R.id.tv_tool_location);
+        if (locationEntry != null) {
+            locationEntry.setText("位置模拟 · " + Locations.currentName(this));
+        }
+        content.findViewById(R.id.tool_location).setOnClickListener(v -> {
+            popup.dismiss();
+            showLocationPicker();
+        });
         TextView themeEntry = content.findViewById(R.id.tv_tool_theme);
         if (themeEntry != null) {
             int themeMode = Theme.mode(this);

@@ -317,6 +317,59 @@
                     android:src="@drawable/ic_chevron"
                     android:tint="#C7C7CC" />
             </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="0.5dp"
+                android:layout_marginStart="54dp"
+                android:layout_marginEnd="16dp"
+                android:background="@color/sep" />
+
+            <LinearLayout
+                android:id="@+id/row_location"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:background="@drawable/bg_row"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="16dp"
+                android:paddingEnd="12dp">
+
+                <ImageView
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:contentDescription="位置模拟"
+                    android:src="@drawable/ic_globe" />
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="14dp"
+                    android:layout_weight="1"
+                    android:text="位置模拟"
+                    android:textColor="@color/ink"
+                    android:textSize="15sp" />
+
+                <TextView
+                    android:id="@+id/tv_location_value"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxWidth="130dp"
+                    android:singleLine="true"
+                    android:text="关闭"
+                    android:textColor="@color/sub"
+                    android:textSize="13sp" />
+
+                <ImageView
+                    android:layout_width="14dp"
+                    android:layout_height="14dp"
+                    android:layout_marginStart="6dp"
+                    android:src="@drawable/ic_chevron"
+                    android:tint="#C7C7CC" />
+            </LinearLayout>
         </LinearLayout>
 
         <!-- 其他 -->

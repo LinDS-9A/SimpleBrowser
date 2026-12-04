@@ -34,6 +34,7 @@ public class SettingsActivity extends Activity {
 
     private static final int RC_WALL_PICK = 2001;
     private static final int RC_PROXY = 2002;
+    private static final int RC_LOCATION = 2003;
     private static final String WALL_FILE = "wallpaper.jpg";
     private static final String REPO_API =
             "https://api.github.com/repos/LinDS-9A/SimpleBrowser/releases/latest";
@@ -46,6 +47,7 @@ public class SettingsActivity extends Activity {
     private TextView searchValue;
     private TextView wallpaperValue;
     private TextView themeValue;
+    private TextView locationValue;
     private TextView historyValue;
     private TextView proxyValue;
     private TextView versionValue;
@@ -72,6 +74,7 @@ public class SettingsActivity extends Activity {
         searchValue = findViewById(R.id.tv_search_value);
         wallpaperValue = findViewById(R.id.tv_wallpaper_value);
         themeValue = findViewById(R.id.tv_theme_value);
+        locationValue = findViewById(R.id.tv_location_value);
         historyValue = findViewById(R.id.tv_history_value);
         proxyValue = findViewById(R.id.tv_proxy_value);
         versionValue = findViewById(R.id.tv_version_value);
@@ -85,6 +88,8 @@ public class SettingsActivity extends Activity {
         findViewById(R.id.row_proxy).setOnClickListener(v -> {
             startActivityForResult(new Intent(this, ProxySettingsActivity.class), RC_PROXY);
         });
+        findViewById(R.id.row_location).setOnClickListener(v ->
+                startActivityForResult(new Intent(this, LocationSettingsActivity.class), RC_LOCATION));
         findViewById(R.id.row_downloads).setOnClickListener(v -> openDownloads());
         findViewById(R.id.row_clear).setOnClickListener(v -> clearData());
         findViewById(R.id.row_update).setOnClickListener(v -> checkUpdate());
@@ -104,6 +109,7 @@ public class SettingsActivity extends Activity {
             themeMode = Theme.FOLLOW;
         }
         themeValue.setText(Theme.NAMES[themeMode]);
+        locationValue.setText(Locations.currentName(this));
 
         int index = Prefs.searchIndex(this);
         if (index >= 0 && index < Prefs.SEARCH_NAMES.length) {
@@ -220,6 +226,11 @@ public class SettingsActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == RC_LOCATION && resultCode == RESULT_OK) {
+            setResult(RESULT_OK);
+            refreshValues();
+            return;
+        }
         if (requestCode == RC_PROXY && resultCode == RESULT_OK) {
             setResult(RESULT_OK);
             refreshValues();
