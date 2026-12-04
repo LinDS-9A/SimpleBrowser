@@ -94,8 +94,8 @@ public class ProxySettingsActivity extends Activity {
         snapPass = pass;
         hasSnapList = Prefs.whitelistSaved(this);
         snapWhitelist = new java.util.ArrayList<>(whitelist);
-        connDirty = !hasSnapConn;
-        listDirty = !hasSnapList;
+        connDirty = false;
+        listDirty = false;
 
         modeValue = findViewById(R.id.tv_proxy_mode_value);
         whitelistBox = findViewById(R.id.layout_whitelist);
@@ -165,17 +165,13 @@ public class ProxySettingsActivity extends Activity {
 
     /** 只有与已保存的值真的不同才变蓝，点开看一眼同一个选项不会误判。 */
     private void markConnDirty() {
-        if (hasSnapConn) {
-            connDirty = snapMode != mode || snapType != type || snapPort != port
-                    || !same(snapHost, host) || !same(snapUser, user) || !same(snapPass, pass);
-        } else {
-            connDirty = true;
-        }
+        connDirty = snapMode != mode || snapType != type || snapPort != port
+                || !same(snapHost, host) || !same(snapUser, user) || !same(snapPass, pass);
         updateSaveButtons();
     }
 
     private void markListDirty() {
-        listDirty = !hasSnapList || !sameList(snapWhitelist, whitelist);
+        listDirty = !sameList(snapWhitelist, whitelist);
         updateSaveButtons();
     }
 
