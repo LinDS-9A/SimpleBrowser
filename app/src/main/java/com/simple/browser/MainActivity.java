@@ -8,6 +8,7 @@ import android.content.Context;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Color;
@@ -106,6 +107,33 @@ public class MainActivity extends Activity {
             "document.addEventListener('selectionchange',function(){if(t)clearTimeout(t);t=setTimeout(show,120);},true);" +
             "})();";
 
+    private static final int RC_WEB_PERM = 4030;
+    private static final int RC_NOTIFY_PERM = 4031;
+
+    /** 网页侧增强：系统通知、媒体播放上报、剪贴板权限提示。 */
+    private static final String WEB_API_SCRIPT =
+            "(function(){if(window.__wnApi)return;window.__wnApi=1;" +
+            "function ask(k){try{if(window.SimpleAndroid)window.SimpleAndroid.permAsk(k);}catch(e){}}" +
+            "try{var F=function(t,o){o=o||{};try{if(window.SimpleAndroid)window.SimpleAndroid.notify(t?String(t):'',o.body?String(o.body):'',o.tag?String(o.tag):'');}catch(e){}" +
+            "this.title=t;this.body=o.body||'';this.onclick=null;this.close=function(){};};" +
+            "F.permission='granted';F.maxActions=2;" +
+            "F.requestPermission=function(cb){ask('notification');if(cb)setTimeout(function(){cb('granted');},0);return Promise.resolve('granted');};" +
+            "window.Notification=F;}catch(e){}" +
+            "try{var c=navigator.clipboard;if(c&&c.readText){var rt=c.readText.bind(c);c.readText=function(){ask('clipboard');return rt();};}}catch(e){}" +
+            "window.__wnCur=null;" +
+            "function rep(p){try{if(window.SimpleAndroid)window.SimpleAndroid.mediaState(document.title||'网页媒体',p);}catch(e){}}" +
+            "function bind(el){if(!el||el.__wnB)return;el.__wnB=1;" +
+            "el.addEventListener('play',function(){window.__wnCur=el;rep(true);},true);" +
+            "el.addEventListener('playing',function(){window.__wnCur=el;rep(true);},true);" +
+            "el.addEventListener('pause',function(){if(window.__wnCur===el)rep(false);},true);" +
+            "el.addEventListener('ended',function(){if(window.__wnCur===el){window.__wnCur=null;rep(false);}},true);}" +
+            "function scan(){var v=document.querySelectorAll('audio,video');for(var i=0;i<v.length;i++)bind(v[i]);}" +
+            "scan();document.addEventListener('play',function(e){bind(e.target);},true);" +
+            "try{new MutationObserver(scan).observe(document.documentElement,{childList:true,subtree:true});}catch(e){}" +
+            "window.__wnCtl=function(){var el=window.__wnCur||document.querySelector('video,audio');if(!el)return;" +
+            "if(el.paused){var p=el.play();if(p&&p.catch)p.catch(function(){});}else{el.pause();}};" +
+            "})();";
+
     private AiAssistant ai;
     private static final String WALL_FILE = "wallpaper.jpg";
 
@@ -120,7 +148,15 @@ public class MainActivity extends Activity {
     private EditText homeUrl;
     private ImageButton homeUrlGo;
     private ImageView homeSearchIcon;
+    private ImageView permIcon;
     private LinearLayout homeTopBar;
+    private WebNotice webNotice;
+    private PermissionRequest pendingPermission;
+    private android.content.BroadcastReceiver mediaReceiver;
+    private final java.util.LinkedHashMap<String, Long> permActive = new java.util.LinkedHashMap<>();
+    private Handler permHandler;
+    private int permSpin;
+    private boolean permLit;
 
     private WebView web;
     private EditText urlBar;
@@ -184,6 +220,35 @@ public class MainActivity extends Activity {
         homeUrlGo = findViewById(R.id.home_url_go);
         homeSearchIcon = findViewById(R.id.home_search_icon);
         homeTopBar = findViewById(R.id.home_top_bar);
+        permIcon = findViewById(R.id.perm_icon);
+        if (permIcon != null) {
+            permIcon.setVisibility(View.GONE);
+        }
+        webNotice = new WebNotice(this);
+        mediaReceiver = new android.content.BroadcastReceiver() {
+            @Override
+            public void onReceive(Context context, Intent intent) {
+                try {
+                    if (web != null) {
+                        web.evaluateJavascript(
+                                "window.__wnCtl&&window.__wnCtl();", null);
+                    }
+                } catch (Throwable ignored) {
+                    // 页面已销毁
+                }
+            }
+        };
+        try {
+            IntentFilter filter = new IntentFilter(WebNotice.ACTION_TOGGLE);
+            if (Build.VERSION.SDK_INT >= 33) {
+                registerReceiver(mediaReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
+            } else {
+                registerReceiver(mediaReceiver, filter);
+            }
+        } catch (Throwable ignored) {
+            // 注册失败不影响浏览
+        }
+        requestNotificationPermission();
 
         webContainer = findViewById(R.id.web_container);
         fullscreenLayer = findViewById(R.id.fullscreen_layer);
@@ -496,7 +561,41 @@ public class MainActivity extends Activity {
             @Override
             public void onPermissionRequest(PermissionRequest request) {
                 try {
-                    request.grant(request.getResources());
+                    String[] res = request.getResources();
+                    boolean camera = false;
+                    boolean mic = false;
+                    for (String r : res) {
+                        if (r == null) {
+                            continue;
+                        }
+                        if (r.contains("VIDEO_CAPTURE")) {
+                            camera = true;
+                        }
+                        if (r.contains("AUDIO_CAPTURE")) {
+                            mic = true;
+                        }
+                    }
+                    if (camera) {
+                        flashPerm("camera");
+                    }
+                    if (mic) {
+                        flashPerm("mic");
+                    }
+                    String[] need = new String[0];
+                    if (camera && mic) {
+                        need = new String[]{"android.permission.CAMERA",
+                                "android.permission.RECORD_AUDIO"};
+                    } else if (camera) {
+                        need = new String[]{"android.permission.CAMERA"};
+                    } else if (mic) {
+                        need = new String[]{"android.permission.RECORD_AUDIO"};
+                    }
+                    if (need.length > 0 && !allSystemGranted(need)) {
+                        pendingPermission = request;
+                        requestPermissions(need, RC_WEB_PERM);
+                        return;
+                    }
+                    request.grant(res);
                 } catch (Exception ignored) {
                     // 资源无效时忽略
                 }
@@ -505,6 +604,7 @@ public class MainActivity extends Activity {
             @Override
             public void onGeolocationPermissionsShowPrompt(String origin,
                                                            GeolocationPermissions.Callback callback) {
+                flashPerm("location");
                 callback.invoke(origin, true, false);
             }
         });
@@ -1220,6 +1320,114 @@ public class MainActivity extends Activity {
         updateSystemBars();
     }
 
+    @Override
+    public void onRequestPermissionsResult(int code, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(code, permissions, results);
+        if (code == RC_WEB_PERM) {
+            PermissionRequest req = pendingPermission;
+            pendingPermission = null;
+            if (req == null) {
+                return;
+            }
+            try {
+                req.grant(req.getResources());
+            } catch (Exception e) {
+                try {
+                    req.deny();
+                } catch (Exception ignored) {
+                    // 页面已离开
+                }
+            }
+        }
+    }
+
+    private boolean allSystemGranted(String[] perms) {
+        for (String p : perms) {
+            if (Build.VERSION.SDK_INT >= 23
+                    && checkSelfPermission(p) != PackageManager.PERMISSION_GRANTED) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private void requestNotificationPermission() {
+        try {
+            if (Build.VERSION.SDK_INT >= 33
+                    && checkSelfPermission("android.permission.POST_NOTIFICATIONS")
+                    != PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},
+                        RC_NOTIFY_PERM);
+            }
+        } catch (Throwable ignored) {
+            // 申请失败就等用户在设置里开
+        }
+    }
+
+    // ==================== 网址栏权限提示 ====================
+
+    private void flashPerm(String kind) {
+        if (permIcon == null) {
+            return;
+        }
+        String key = kind == null ? "info" : kind;
+        if ("notification".equals(key)) {
+            key = "bell";
+        }
+        permActive.put(key, System.currentTimeMillis() + 4500);
+        if (permHandler == null) {
+            permHandler = new Handler(Looper.getMainLooper());
+        }
+        permHandler.removeCallbacks(permTick);
+        permHandler.post(permTick);
+    }
+
+    private final Runnable permTick = new Runnable() {
+        @Override
+        public void run() {
+            if (permIcon == null) {
+                return;
+            }
+            long now = System.currentTimeMillis();
+            java.util.Iterator<java.util.Map.Entry<String, Long>> it =
+                    permActive.entrySet().iterator();
+            while (it.hasNext()) {
+                if (it.next().getValue() < now) {
+                    it.remove();
+                }
+            }
+            if (permActive.isEmpty()) {
+                permIcon.setVisibility(View.GONE);
+                return;
+            }
+            String[] keys = permActive.keySet().toArray(new String[0]);
+            permSpin = (permSpin + 1) % keys.length;
+            permIcon.setImageResource(permIconRes(keys[permSpin]));
+            permIcon.setVisibility(View.VISIBLE);
+            permLit = !permLit;
+            permIcon.setAlpha(permLit ? 1f : 0.3f);
+            if (permHandler != null) {
+                permHandler.postDelayed(permTick, 460);
+            }
+        }
+    };
+
+    private int permIconRes(String kind) {
+        switch (kind) {
+            case "location":
+                return R.drawable.ic_perm_location;
+            case "camera":
+                return R.drawable.ic_perm_camera;
+            case "mic":
+                return R.drawable.ic_perm_mic;
+            case "clipboard":
+                return R.drawable.ic_perm_clip;
+            case "bell":
+            default:
+                return R.drawable.ic_perm_bell;
+        }
+    }
+
     private void requestLegacyStoragePermission() {
         if (Build.VERSION.SDK_INT < 29
                 && checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE)
@@ -1675,6 +1883,29 @@ public class MainActivity extends Activity {
         public void ask(final String text) {
             runOnUiThread(() -> askDoubao(text));
         }
+
+        @android.webkit.JavascriptInterface
+        public void notify(String title, String body, String tag) {
+            runOnUiThread(() -> {
+                if (webNotice != null) {
+                    webNotice.web(title, body, tag);
+                }
+            });
+        }
+
+        @android.webkit.JavascriptInterface
+        public void permAsk(String kind) {
+            runOnUiThread(() -> flashPerm(kind));
+        }
+
+        @android.webkit.JavascriptInterface
+        public void mediaState(String title, boolean playing) {
+            runOnUiThread(() -> {
+                if (webNotice != null) {
+                    webNotice.mediaState(title, playing);
+                }
+            });
+        }
     }
 
     private String pageScript() {
@@ -1683,7 +1914,8 @@ public class MainActivity extends Activity {
         if (loc != null && !loc.isEmpty()) {
             sb.append(loc).append('\n');
         }
-        sb.append(SELECTION_SCRIPT);
+        sb.append(SELECTION_SCRIPT).append('\n');
+        sb.append(WEB_API_SCRIPT);
         return sb.toString();
     }
 
@@ -2303,6 +2535,16 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        try {
+            if (mediaReceiver != null) {
+                unregisterReceiver(mediaReceiver);
+            }
+            if (permHandler != null) {
+                permHandler.removeCallbacks(permTick);
+            }
+        } catch (Throwable ignored) {
+            // 已取消
+        }
         stopLocalProxy();
         for (WebView w : tabs) {
             try {

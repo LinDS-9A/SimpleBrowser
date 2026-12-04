@@ -160,6 +160,16 @@
                 android:textColorHint="#8CFFFFFF"
                 android:textSize="14sp" />
 
+            <ImageView
+                android:id="@+id/perm_icon"
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:layout_marginEnd="4dp"
+                android:contentDescription="网页正在使用权限"
+                android:scaleType="centerInside"
+                android:tint="#FFFFE082"
+                android:visibility="gone" />
+
             <ImageButton
                 android:id="@+id/home_url_go"
                 android:layout_width="32dp"
