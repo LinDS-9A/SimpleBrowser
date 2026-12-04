@@ -217,7 +217,12 @@ public class SettingsActivity extends Activity {
     // ==================== 其他功能 ====================
 
     private void showHistory() {
-        HistoryList.show(this, null, this::refreshValues);
+        HistoryList.show(this, url -> {
+            Intent intent = new Intent(this, MainActivity.class);
+            intent.putExtra("open_url", url);
+            intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            startActivity(intent);
+        }, this::refreshValues);
     }
 
     private void openDownloads() {

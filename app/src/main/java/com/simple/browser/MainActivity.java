@@ -119,6 +119,7 @@ public class MainActivity extends Activity {
     private final List<Boolean> tabIncognito = new ArrayList<>();
     private int uaIndex = 0;
     private boolean multiProfileSupported;
+    private boolean restoringTabs;
     private int currentTabIndex = 0;
 
     private boolean showingHome = true;
@@ -189,10 +190,26 @@ public class MainActivity extends Activity {
         if (state != null && web != null) {
             web.restoreState(state);
         }
-        if (startAtHome) {
+
+        boolean restored = false;
+        if (state == null) {
+            java.util.List<TabsStore.Item> saved = TabsStore.load(this);
+            if (!saved.isEmpty()) {
+                restored = restoreTabs(saved);
+            }
+        }
+        if (restored) {
+            showBrowser();
+        } else if (startAtHome) {
             showHome();
         } else {
             showBrowser();
+        }
+
+        String pending = getIntent() == null ? null : getIntent().getStringExtra("open_url");
+        if (pending != null && !pending.isEmpty()) {
+            getIntent().removeExtra("open_url");
+            openUrl(pending);
         }
     }
 
@@ -486,6 +503,9 @@ public class MainActivity extends Activity {
                 }
                 updateTabBadge();
                 refreshBookmarkIcon();
+                if (view == web) {
+                    saveTabs();
+                }
             }
 
             @Override
@@ -567,6 +587,79 @@ public class MainActivity extends Activity {
         return fresh;
     }
 
+    @Override
+    protected void onStop() {
+        super.onStop();
+        saveTabs();
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        String url = intent.getStringExtra("open_url");
+        if (url != null && !url.isEmpty()) {
+            intent.removeExtra("open_url");
+            openUrl(url);
+        }
+    }
+
+    /** 冷启动恢复上次的标签页；返回是否恢复成功。 */
+    private boolean restoreTabs(java.util.List<TabsStore.Item> saved) {
+        if (saved.isEmpty()) {
+            return false;
+        }
+        restoringTabs = true;
+        if (tabs.size() == 1) {
+            WebView only = tabs.get(0);
+            String u = only.getUrl();
+            if (u == null || u.isEmpty() || "about:blank".equals(u)) {
+                tabs.remove(0);
+                if (!tabIncognito.isEmpty()) {
+                    tabIncognito.remove(0);
+                }
+                webContainer.removeView(only);
+                try {
+                    only.destroy();
+                } catch (Throwable ignored) {
+                    // 忽略
+                }
+            }
+        }
+        int count = Math.min(saved.size(), MAX_TABS);
+        for (int i = 0; i < count; i++) {
+            TabsStore.Item item = saved.get(i);
+            newTab(item.url, item.incognito);
+        }
+        if (tabs.isEmpty()) {
+            return false;
+        }
+        int index = TabsStore.index(this);
+        switchTab(Math.max(0, Math.min(index, tabs.size() - 1)));
+        restoringTabs = false;
+        saveTabs();
+        return true;
+    }
+
+    /** 把当前标签记录到本地，下次启动恢复。 */
+    private void saveTabs() {
+        if (restoringTabs) {
+            return;
+        }
+        java.util.List<TabsStore.Item> items = new java.util.ArrayList<>();
+        for (int i = 0; i < tabs.size(); i++) {
+            String url = tabs.get(i).getUrl();
+            if (url == null || url.isEmpty() || "about:blank".equals(url)) {
+                continue;
+            }
+            TabsStore.Item item = new TabsStore.Item();
+            item.url = url;
+            item.incognito = i < tabIncognito.size() && tabIncognito.get(i);
+            items.add(item);
+        }
+        TabsStore.save(this, items, currentTabIndex);
+    }
+
     private void switchTab(int index) {
         if (index < 0 || index >= tabs.size()) {
             return;
@@ -576,6 +669,7 @@ public class MainActivity extends Activity {
         }
         currentTabIndex = index;
         web = tabs.get(index);
+        saveTabs();
         String current = web.getUrl();
         urlBar.setText(current == null ? "" : displayUrl(current));
         syncNav();
@@ -597,6 +691,7 @@ public class MainActivity extends Activity {
             // 已销毁时忽略
         }
         clearIncognitoProfileIfIdle();
+        saveTabs();
         if (tabs.isEmpty()) {
             newTab(null);
             return;

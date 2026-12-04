@@ -55,9 +55,10 @@ public class BookmarksActivity extends Activity {
             title.setText(TextUtils.isEmpty(item.name) ? Shortcuts.hostOf(item.url) : item.name);
             url.setText(item.url);
             card.setOnClickListener(v -> {
-                Intent data = new Intent();
-                data.putExtra(EXTRA_URL, item.url);
-                setResult(RESULT_OK, data);
+                Intent intent = new Intent(this, MainActivity.class);
+                intent.putExtra("open_url", item.url);
+                intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                startActivity(intent);
                 finish();
             });
             card.findViewById(R.id.bm_delete).setOnClickListener(v -> {
