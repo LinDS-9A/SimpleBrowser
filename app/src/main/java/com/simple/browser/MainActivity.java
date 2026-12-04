@@ -80,6 +80,33 @@ public class MainActivity extends Activity {
     private static final String INCOGNITO_PROFILE = "simple_incognito";
     private static final int MAX_TABS = 16;
     private static final int COLUMNS = 4;
+    private static final String DOUBAO_CHAT = "https://www.doubao.com/chat/";
+    private static final String DOUBAO_PKG = "com.larus.nova";
+
+    /** 划词“问豆包”浮标：选中非输入框内的文字时才出现。 */
+    private static final String SELECTION_SCRIPT =
+            "(function(){" +
+            "if(window.__dbSel)return;window.__dbSel=1;" +
+            "var b=null,t=null;" +
+            "function txt(){var s=window.getSelection?window.getSelection():null;" +
+            "if(!s||s.rangeCount===0)return '';var v=s.toString().replace(/^\\s+|\\s+$/g,'');" +
+            "if(!v)return '';var n=s.anchorNode,e=n&&n.nodeType===1?n:(n?n.parentNode:null);" +
+            "while(e){var tg=e.tagName;if(tg==='INPUT'||tg==='TEXTAREA'||e.isContentEditable)return '';e=e.parentNode;}" +
+            "return v;}" +
+            "function rm(){if(b&&b.parentNode)b.parentNode.removeChild(b);b=null;}" +
+            "function show(){var v=txt();if(!v){rm();return;}" +
+            "var s=window.getSelection();var r=s.getRangeAt(0).getBoundingClientRect();" +
+            "if(!b){b=document.createElement('div');b.textContent='\u95ee\u8c46\u5305';" +
+            "b.style.cssText='position:fixed;z-index:2147483647;padding:6px 11px;background:#4E6EF2;color:#fff;font:12px sans-serif;border-radius:15px;box-shadow:0 4px 12px rgba(0,0,0,.25)';" +
+            "b.addEventListener('mousedown',function(e){e.preventDefault();e.stopPropagation();});" +
+            "b.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();var x=txt();if(x&&window.SimpleAndroid)window.SimpleAndroid.ask(x);if(window.getSelection)window.getSelection().removeAllRanges();rm();});" +
+            "document.documentElement.appendChild(b);}" +
+            "var top=r.top-36;if(top<8)top=r.bottom+10;var left=r.left+r.width/2-28;if(left<8)left=8;" +
+            "b.style.top=top+'px';b.style.left=left+'px';}" +
+            "document.addEventListener('selectionchange',function(){if(t)clearTimeout(t);t=setTimeout(show,120);},true);" +
+            "})();";
+
+    private AiAssistant ai;
     private static final String WALL_FILE = "wallpaper.jpg";
 
     private FrameLayout root;
@@ -167,12 +194,20 @@ public class MainActivity extends Activity {
         btnForward = findViewById(R.id.btn_forward);
         btnReload = findViewById(R.id.btn_reload);
         btnHome = findViewById(R.id.btn_home);
+        findViewById(R.id.btn_doubao).setOnClickListener(v -> {
+            showBrowser();
+            openDoubaoEntry();
+        });
         btnSettings = findViewById(R.id.btn_settings);
         btnTabs = findViewById(R.id.btn_tabs);
         btnBookmark = findViewById(R.id.btn_bookmark);
         btnBookmark.setOnClickListener(v -> toggleBookmark());
         btnMenu = findViewById(R.id.btn_menu);
-        btnMenu.setOnClickListener(v -> showToolsMenu());
+        btnMenu.setOnClickListener(v -> showToolsMenu(btnMenu));
+        View homeMenu = findViewById(R.id.home_menu);
+        if (homeMenu != null) {
+            homeMenu.setOnClickListener(v -> showToolsMenu(homeMenu));
+        }
         urlBox = findViewById(R.id.url_box);
         multiProfileSupported = supportsMultiProfile();
         findViewById(R.id.home_btn_bookmarks).setOnClickListener(v -> openBookmarks());
@@ -182,6 +217,7 @@ public class MainActivity extends Activity {
             }
             showTabsPanel();
         });
+        findViewById(R.id.home_btn_doubao).setOnClickListener(v -> openDoubaoEntry());
         findViewById(R.id.home_btn_settings).setOnClickListener(v -> openSettings());
 
         setupWindow();
@@ -379,6 +415,7 @@ public class MainActivity extends Activity {
             s.setForceDark(WebSettings.FORCE_DARK_ON);
         }
 
+        w.addJavascriptInterface(new DoubaoBridge(), "SimpleAndroid");
         w.setBackgroundColor(isNight() ? Color.parseColor("#121215") : Color.WHITE);
         w.setOverScrollMode(View.OVER_SCROLL_NEVER);
         w.setVerticalScrollBarEnabled(false);
@@ -499,7 +536,7 @@ public class MainActivity extends Activity {
                     lastUrls.put(view, url);
                     pendingUrls.remove(view);
                     saveTabs();
-                    String injectNow = Locations.script(MainActivity.this);
+                    String injectNow = pageScript();
                     if (injectNow != null) {
                         try {
                             view.evaluateJavascript(injectNow, null);
@@ -536,7 +573,7 @@ public class MainActivity extends Activity {
                 refreshBookmarkIcon();
                 pendingUrls.remove(view);
                 saveTabs();
-                String inject = Locations.script(MainActivity.this);
+                String inject = pageScript();
                 if (inject != null) {
                     try {
                         view.evaluateJavascript(inject, null);
@@ -1035,6 +1072,10 @@ public class MainActivity extends Activity {
     }
 
     private void showToolsMenu() {
+        showToolsMenu(btnMenu);
+    }
+
+    private void showToolsMenu(View anchor) {
         View content = getLayoutInflater().inflate(R.layout.popup_tools, null);
         final PopupWindow popup = new PopupWindow(content,
                 dp(176), ViewGroup.LayoutParams.WRAP_CONTENT, true);
@@ -1090,12 +1131,21 @@ public class MainActivity extends Activity {
             popup.dismiss();
             showProxyModePicker();
         });
+        View doubaoRow = content.findViewById(R.id.tool_doubao);
+        if (doubaoRow != null) {
+            doubaoRow.setOnClickListener(v -> {
+                popup.dismiss();
+                openDoubaoEntry();
+            });
+        }
         content.findViewById(R.id.tool_addhome).setOnClickListener(v -> {
             popup.dismiss();
             addCurrentAsShortcut();
         });
 
-        popup.showAsDropDown(btnMenu, -(dp(176) - dp(40)), dp(4));
+        int anchorWidth = anchor == null ? dp(40) : Math.max(anchor.getWidth(), dp(40));
+        popup.showAsDropDown(anchor == null ? btnMenu : anchor,
+                -(dp(176) - anchorWidth), dp(4));
     }
 
     private void showHistoryPanel() {
@@ -1284,6 +1334,7 @@ public class MainActivity extends Activity {
         shortcutGrid.removeAllViews();
         List<Shortcuts.Item> items = Shortcuts.load(this);
         List<View> cells = new ArrayList<>();
+        cells.add(buildDoubaoCell());
         for (Shortcuts.Item item : items) {
             cells.add(buildShortcutCell(item));
         }
@@ -1614,6 +1665,226 @@ public class MainActivity extends Activity {
         } else {
             openUrl(Prefs.searchUrl(this, q));
         }
+    }
+
+    // ==================== 豆包 AI ====================
+
+    private class DoubaoBridge {
+        @android.webkit.JavascriptInterface
+        public void ask(final String text) {
+            runOnUiThread(() -> askDoubao(text));
+        }
+    }
+
+    private String pageScript() {
+        StringBuilder sb = new StringBuilder();
+        String loc = Locations.script(this);
+        if (loc != null && !loc.isEmpty()) {
+            sb.append(loc).append('\n');
+        }
+        sb.append(SELECTION_SCRIPT);
+        return sb.toString();
+    }
+
+    private String unquoteJs(String json) {
+        if (json == null) {
+            return "";
+        }
+        try {
+            return new org.json.JSONArray("[" + json + "]").optString(0);
+        } catch (Throwable e) {
+            return json;
+        }
+    }
+
+    /** 无 Key 走分享给豆包 App，有 Key 打开内置面板。 */
+    private void openDoubaoEntry() {
+        if (Prefs.aiKey(this).trim().isEmpty()) {
+            shareToDoubao(null);
+        } else {
+            showAiPanel(null);
+        }
+    }
+
+    private void askDoubao(String text) {
+        String t = text == null ? "" : text.trim();
+        if (t.isEmpty()) {
+            return;
+        }
+        if (Prefs.aiKey(this).trim().isEmpty()) {
+            shareToDoubao(t);
+        } else {
+            showAiPanel(t);
+        }
+    }
+
+    private void showAiPanel(String prefill) {
+        if (ai == null) {
+            ai = new AiAssistant(this, new AiAssistant.Host() {
+                @Override
+                public String pageTitle() {
+                    return web == null || web.getTitle() == null ? "" : web.getTitle();
+                }
+
+                @Override
+                public String pageUrl() {
+                    return web == null || web.getUrl() == null ? "" : web.getUrl();
+                }
+
+                @Override
+                public void readPage(AiAssistant.PageReader reader) {
+                    if (web == null) {
+                        reader.onPage("", "", "");
+                        return;
+                    }
+                    final String title = web.getTitle() == null ? "" : web.getTitle();
+                    final String url = web.getUrl() == null ? "" : web.getUrl();
+                    try {
+                        web.evaluateJavascript(
+                                "(function(){var t=document.body?document.body.innerText:'';"
+                                        + "return t.slice(0,8000);})()",
+                                value -> reader.onPage(title, url, unquoteJs(value)));
+                    } catch (Throwable e) {
+                        reader.onPage(title, url, "");
+                    }
+                }
+
+                @Override
+                public void open(String url) {
+                    openUrl(url);
+                }
+
+                @Override
+                public void reload() {
+                    if (web != null) {
+                        web.reload();
+                    }
+                }
+
+                @Override
+                public void back() {
+                    if (web != null && web.canGoBack()) {
+                        web.goBack();
+                    }
+                }
+
+                @Override
+                public int dp(int value) {
+                    return MainActivity.this.dp(value);
+                }
+            });
+        }
+        ai.show(prefill);
+    }
+
+    /** 把当前页面的标题、网址和正文（或选中文字）发给豆包 App。 */
+    private void shareToDoubao(String selection) {
+        String title = web == null || web.getTitle() == null ? "" : web.getTitle();
+        String url = web == null || web.getUrl() == null ? "" : web.getUrl();
+        if (selection == null || selection.trim().isEmpty()) {
+            if (web != null && url != null && !url.isEmpty() && !"about:blank".equals(url)) {
+                try {
+                    web.evaluateJavascript(
+                            "(function(){var t=document.body?document.body.innerText:'';"
+                                    + "return t.slice(0,1000);})()",
+                            value -> doShareToDoubao(title, url, unquoteJs(value)));
+                    return;
+                } catch (Throwable ignored) {
+                    // 退化为只分享网址
+                }
+            }
+        }
+        doShareToDoubao(title, url, selection);
+    }
+
+    private void doShareToDoubao(String title, String url, String body) {
+        StringBuilder sb = new StringBuilder();
+        if (title != null && !title.trim().isEmpty()) {
+            sb.append(title.trim()).append('\n');
+        }
+        if (url != null && !url.isEmpty() && !"about:blank".equals(url)) {
+            sb.append(url).append('\n');
+        }
+        if (body != null && !body.trim().isEmpty()) {
+            sb.append('\n').append(body.trim());
+        }
+        String payload = sb.toString().trim();
+        if (payload.isEmpty()) {
+            Toast.makeText(this, "当前没有可发给豆包的内容", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        Intent send = new Intent(Intent.ACTION_SEND);
+        send.setType("text/plain");
+        send.putExtra(Intent.EXTRA_TEXT, payload);
+        boolean installed = false;
+        try {
+            getPackageManager().getPackageInfo(DOUBAO_PKG, 0);
+            installed = true;
+        } catch (Throwable ignored) {
+            // 没装豆包
+        }
+        try {
+            if (installed) {
+                send.setPackage(DOUBAO_PKG);
+                startActivity(send);
+            } else {
+                startActivity(Intent.createChooser(send, "发给豆包"));
+            }
+        } catch (Throwable e) {
+            try {
+                startActivity(Intent.createChooser(send, "发给豆包"));
+            } catch (Throwable ignored) {
+                Toast.makeText(this, "没有可用的分享目标", Toast.LENGTH_SHORT).show();
+            }
+        }
+    }
+
+    private View buildDoubaoCell() {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setGravity(Gravity.CENTER_HORIZONTAL);
+
+        FrameLayout iconWrap = new FrameLayout(this);
+        iconWrap.setLayoutParams(new LinearLayout.LayoutParams(dp(52), dp(52)));
+
+        View circle = new View(this);
+        GradientDrawable gd = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[]{0xFF6C8BFF, 0xFF3D5BE0});
+        gd.setShape(GradientDrawable.OVAL);
+        circle.setBackground(gd);
+        iconWrap.addView(circle, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        TextView letter = new TextView(this);
+        letter.setText("豆");
+        letter.setTextColor(Color.WHITE);
+        letter.setTextSize(19);
+        letter.setTypeface(Typeface.DEFAULT_BOLD);
+        letter.setGravity(Gravity.CENTER);
+        iconWrap.addView(letter, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        box.addView(iconWrap);
+
+        TextView label = new TextView(this);
+        label.setText("豆包");
+        label.setTextColor(Color.WHITE);
+        label.setTextSize(11);
+        label.setSingleLine(true);
+        label.setGravity(Gravity.CENTER);
+        label.setShadowLayer(6f, 0f, 1f, 0x66000000);
+        LinearLayout.LayoutParams labelLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        labelLp.topMargin = dp(7);
+        box.addView(label, labelLp);
+
+        box.setOnClickListener(v -> {
+            if (Prefs.aiKey(this).trim().isEmpty()) {
+                openUrl(DOUBAO_CHAT);
+            } else {
+                showAiPanel(null);
+            }
+        });
+        return box;
     }
 
     private void openUrl(String url) {

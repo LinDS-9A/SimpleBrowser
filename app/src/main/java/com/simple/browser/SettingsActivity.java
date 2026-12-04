@@ -50,6 +50,8 @@ public class SettingsActivity extends Activity {
     private TextView locationValue;
     private TextView historyValue;
     private TextView proxyValue;
+    private TextView aiKeyValue;
+    private TextView aiModelValue;
     private TextView versionValue;
     private TextView footer;
 
@@ -77,6 +79,8 @@ public class SettingsActivity extends Activity {
         locationValue = findViewById(R.id.tv_location_value);
         historyValue = findViewById(R.id.tv_history_value);
         proxyValue = findViewById(R.id.tv_proxy_value);
+        aiKeyValue = findViewById(R.id.tv_ai_key_value);
+        aiModelValue = findViewById(R.id.tv_ai_model_value);
         versionValue = findViewById(R.id.tv_version_value);
         footer = findViewById(R.id.tv_footer);
 
@@ -90,6 +94,8 @@ public class SettingsActivity extends Activity {
         });
         findViewById(R.id.row_location).setOnClickListener(v ->
                 startActivityForResult(new Intent(this, LocationSettingsActivity.class), RC_LOCATION));
+        findViewById(R.id.row_ai_key).setOnClickListener(v -> editAiKey());
+        findViewById(R.id.row_ai_model).setOnClickListener(v -> editAiModel());
         findViewById(R.id.row_downloads).setOnClickListener(v -> openDownloads());
         findViewById(R.id.row_clear).setOnClickListener(v -> clearData());
         findViewById(R.id.row_update).setOnClickListener(v -> checkUpdate());
@@ -97,7 +103,66 @@ public class SettingsActivity extends Activity {
         findViewById(R.id.row_license).setOnClickListener(v -> showLicense());
     }
 
-    @Override
+    private void editAiKey() {
+        String current = Prefs.aiKey(this);
+        EditText input = SheetDialog.field(this, current, "粘贴火山方舟的 API Key", false);
+        SheetDialog.form(this, "豆包 API Key", input, "保存", () -> {
+            String value = input.getText().toString().trim();
+            Prefs.setAiKey(this, value);
+            refreshValues();
+            toast(value.isEmpty() ? "已清除 Key，改用分享给豆包" : "已保存，工具菜单的豆包会打开 AI 面板");
+        });
+    }
+
+    private void editAiModel() {
+        String key = Prefs.aiKey(this).replaceAll("[\\r\\n\\s]", "");
+        if (key.isEmpty()) {
+            toast("先在上一行填好豆包 API Key，再来自动检测");
+            return;
+        }
+        toast("正在检测你的账号可用的模型…");
+        new Thread(() -> {
+            java.util.List<String> available = AiProbe.detect(key);
+            runOnUiThread(() -> {
+                if (available.isEmpty()) {
+                    String hint = AiProbe.lastStatus == 401
+                            ? "当前 Key 无效，请回上一行重新粘贴方舟控制台里复制的完整 Key。"
+                            : "这个 Key 对应的账号还没有开通候选模型。先去火山方舟控制台 → 模型广场"
+                            + "开通 Doubao-Seed-1.6 或 2.1，再回来检测。";
+                    SheetDialog.build(this, "没有可用模型",
+                            messageView(hint),
+                            new String[]{"知道了"}, new Runnable[]{() -> { }}).show();
+                    return;
+                }
+                String[] items = available.toArray(new String[0]);
+                String current = Prefs.aiModel(this);
+                int checked = -1;
+                for (int i = 0; i < items.length; i++) {
+                    if (items[i].equals(current)) {
+                        checked = i;
+                        break;
+                    }
+                }
+                SheetDialog.list(this, "检测到可用模型", items, checked, which -> {
+                    Prefs.setAiModel(this, items[which]);
+                    refreshValues();
+                    toast("已选择 " + items[which]);
+                });
+            });
+        }).start();
+    }
+
+    private android.view.View messageView(String text) {
+        TextView view = new TextView(this);
+        view.setText(text);
+        view.setTextSize(14);
+        view.setTextColor(getResources().getColor(R.color.sub));
+        int pad = (int) (getResources().getDisplayMetrics().density * 8);
+        view.setPadding(pad, pad, pad, pad);
+        return view;
+    }
+
+        @Override
     protected void onResume() {
         super.onResume();
         refreshValues();
@@ -136,6 +201,9 @@ public class SettingsActivity extends Activity {
         } else {
             proxyValue.setText((type == Prefs.PROXY_SOCKS ? "SOCKS5 " : "HTTP ") + host + ":" + port);
         }
+
+        aiKeyValue.setText(Prefs.aiKey(this).trim().isEmpty() ? "未配置" : "已配置");
+        aiModelValue.setText(Prefs.aiModel(this));
 
         String version = versionName();
         versionValue.setText(version);

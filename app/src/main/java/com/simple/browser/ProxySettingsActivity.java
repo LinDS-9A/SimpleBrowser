@@ -123,7 +123,6 @@ public class ProxySettingsActivity extends Activity {
             host = value;
             markConnDirty();
             refresh();
-        updateSaveButtons();
         }));
         portRow.setOnClickListener(v -> editText("端口", port > 0 ? String.valueOf(port) : "",
                 true, value -> {
@@ -153,6 +152,9 @@ public class ProxySettingsActivity extends Activity {
 
         findViewById(R.id.row_proxy_test).setOnClickListener(v -> testProxy());
         refresh();
+        // 关键：进入页面先按“当前值 vs 磁盘值”刷新一次按钮长相，
+        // 否则按钮会停留在布局里的蓝色默认态。
+        updateSaveButtons();
     }
 
     private void pickMode() {

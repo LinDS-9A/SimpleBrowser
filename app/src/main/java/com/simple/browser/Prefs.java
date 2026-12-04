@@ -103,6 +103,58 @@ public final class Prefs {
         sp(c).edit().putInt("proxy_mode", mode).apply();
     }
 
+    public static String aiChatLog(Context c) {
+        return sp(c).getString("ai_chat_log", "");
+    }
+
+    public static void setAiChatLog(Context c, String log) {
+        sp(c).edit().putString("ai_chat_log", log == null ? "" : log).apply();
+    }
+
+    public static String aiKey(Context c) {
+        return sp(c).getString("ai_key", "");
+    }
+
+    public static void setAiKey(Context c, String key) {
+        sp(c).edit().putString("ai_key", key == null ? "" : key).apply();
+    }
+
+    public static final String AI_MODEL_DEFAULT = "doubao-seed-2-1-lite-260915";
+
+    public static final String[] AI_MODELS = {
+            "doubao-seed-2-1-lite-260915",
+            "doubao-seed-2-1-pro-260915",
+            "doubao-seed-2-1-turbo-260628",
+            "doubao-seed-2-0-lite-260428",
+            "doubao-seed-2-0-pro-260215",
+            "doubao-seed-1-6-flash-250615",
+            "doubao-seed-1-6-250615"
+    };
+
+    public static String aiModel(Context c) {
+        String m = sp(c).getString("ai_model", "");
+        if (m == null || m.trim().isEmpty()) {
+            return AI_MODEL_DEFAULT;
+        }
+        m = m.trim();
+        for (String k : AI_MODELS) {
+            if (k.equalsIgnoreCase(m)) {
+                return k;
+            }
+        }
+        // 只写了系列名（如 doubao-seed-2-1-lite）时，自动补上版本号。
+        for (String k : AI_MODELS) {
+            if (k.toLowerCase().startsWith(m.toLowerCase())) {
+                return k;
+            }
+        }
+        return m;
+    }
+
+    public static void setAiModel(Context c, String model) {
+        sp(c).edit().putString("ai_model", model == null ? "" : model).apply();
+    }
+
     /** 是否保存过连接设置（用于代理页按钮的“已保存”状态）。 */
     public static boolean connSaved(Context c) {
         return sp(c).getBoolean("proxy_conn_saved",
