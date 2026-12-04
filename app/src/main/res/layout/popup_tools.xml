@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="216dp"
+    android:layout_width="176dp"
     android:layout_height="wrap_content"
     android:background="@drawable/bg_sheet"
     android:elevation="10dp"
@@ -142,4 +142,30 @@
             android:textSize="14sp" />
     </LinearLayout>
 
+    <LinearLayout
+        android:id="@+id/tool_addhome"
+        android:layout_width="match_parent"
+        android:layout_height="46dp"
+        android:background="@drawable/bg_sheet_row"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="12dp"
+        android:paddingEnd="12dp">
+
+        <ImageView
+            android:layout_width="20dp"
+            android:layout_height="20dp"
+            android:contentDescription="添加到主页"
+            android:src="@drawable/ic_plus_row" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="11dp"
+            android:text="添加到主页"
+            android:textColor="@color/ink"
+            android:textSize="14sp" />
+    </LinearLayout>
 </LinearLayout>

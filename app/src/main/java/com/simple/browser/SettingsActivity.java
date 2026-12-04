@@ -69,7 +69,6 @@ public class SettingsActivity extends Activity {
         findViewById(R.id.row_proxy).setOnClickListener(v -> {
             startActivityForResult(new Intent(this, ProxySettingsActivity.class), RC_PROXY);
         });
-        findViewById(R.id.row_home).setOnClickListener(v -> addToHome());
         findViewById(R.id.row_downloads).setOnClickListener(v -> openDownloads());
         findViewById(R.id.row_clear).setOnClickListener(v -> clearData());
         findViewById(R.id.row_update).setOnClickListener(v -> checkUpdate());
@@ -219,20 +218,6 @@ public class SettingsActivity extends Activity {
 
     private void showHistory() {
         HistoryList.show(this, null, this::refreshValues);
-    }
-
-    private void addToHome() {
-        String url = getIntent().getStringExtra("current_url");
-        String title = getIntent().getStringExtra("current_title");
-        if (url == null || url.isEmpty() || "about:blank".equals(url)) {
-            toast("当前没有打开的网页");
-            return;
-        }
-        String name = (title == null || title.trim().isEmpty())
-                ? Shortcuts.hostOf(url) : title.trim();
-        Shortcuts.add(this, name, url);
-        setResult(RESULT_OK);
-        toast("已添加到主页：" + name);
     }
 
     private void openDownloads() {

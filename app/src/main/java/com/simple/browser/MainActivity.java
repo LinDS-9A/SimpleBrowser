@@ -817,7 +817,7 @@ public class MainActivity extends Activity {
     private void showToolsMenu() {
         View content = getLayoutInflater().inflate(R.layout.popup_tools, null);
         final PopupWindow popup = new PopupWindow(content,
-                dp(216), ViewGroup.LayoutParams.WRAP_CONTENT, true);
+                dp(176), ViewGroup.LayoutParams.WRAP_CONTENT, true);
         popup.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
         popup.setOutsideTouchable(true);
         popup.setElevation(dp(10));
@@ -842,8 +842,12 @@ public class MainActivity extends Activity {
             popup.dismiss();
             showUaPicker();
         });
+        content.findViewById(R.id.tool_addhome).setOnClickListener(v -> {
+            popup.dismiss();
+            addCurrentAsShortcut();
+        });
 
-        popup.showAsDropDown(btnMenu, -(dp(216) - dp(40)), dp(4));
+        popup.showAsDropDown(btnMenu, -(dp(176) - dp(40)), dp(4));
     }
 
     private void showHistoryPanel() {
