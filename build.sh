@@ -25,8 +25,8 @@ echo "[2/6] 链接资源并生成 R.java"
   --java "$OUT/gen" \
   --min-sdk-version 26 \
   --target-sdk-version 34 \
-  --version-code 24 \
-  --version-name 2.13 \
+  --version-code 25 \
+  --version-name 2.14 \
   -R "$OUT/flat"/*.flat \
   --auto-add-overlay
 

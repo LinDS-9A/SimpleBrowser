@@ -80,7 +80,7 @@ public class ProxySettingsActivity extends Activity {
         passRow = findViewById(R.id.row_proxy_pass);
 
         ((ImageButton) findViewById(R.id.btn_proxy_back)).setOnClickListener(v -> finish());
-        findViewById(R.id.btn_proxy_save).setOnClickListener(v -> save());
+        findViewById(R.id.btn_proxy_save_conn).setOnClickListener(v -> saveConnection());
 
         findViewById(R.id.row_proxy_mode).setOnClickListener(v -> pickMode());
         findViewById(R.id.row_proxy_type).setOnClickListener(v -> pickType());
@@ -131,6 +131,28 @@ public class ProxySettingsActivity extends Activity {
             whitelistBox.addView(separator());
         }
         whitelistBox.addView(buildAddRow());
+        whitelistBox.addView(separator());
+        whitelistBox.addView(buildSaveRow());
+    }
+
+    private View buildSaveRow() {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(android.view.Gravity.END);
+        row.setPadding(dp(16), dp(8), dp(16), dp(10));
+
+        TextView save = new TextView(this);
+        save.setText("保存白名单");
+        save.setTextSize(13);
+        save.setTextColor(getResources().getColor(R.color.ink));
+        save.setGravity(android.view.Gravity.CENTER);
+        save.setBackgroundResource(R.drawable.bg_icon_button);
+        save.setPadding(dp(16), 0, dp(16), 0);
+        save.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, dp(34)));
+        save.setOnClickListener(v -> saveWhitelist());
+        row.addView(save);
+        return row;
     }
 
     private View separator() {
@@ -254,9 +276,8 @@ public class ProxySettingsActivity extends Activity {
         userValue.setText(TextUtils.isEmpty(user) ? "可选" : user);
         passValue.setText(TextUtils.isEmpty(pass) ? "可选" : "••••••");
 
-        boolean whitelistOn = mode == Prefs.MODE_WHITELIST;
-        whitelistHeader.setVisibility(whitelistOn ? View.VISIBLE : View.GONE);
-        whitelistBox.setVisibility(whitelistOn ? View.VISIBLE : View.GONE);
+        whitelistHeader.setVisibility(View.VISIBLE);
+        whitelistBox.setVisibility(View.VISIBLE);
 
         boolean enabled = mode != Prefs.MODE_SYSTEM;
         View[] rows = {hostRow, portRow, userRow, passRow};
@@ -295,36 +316,60 @@ public class ProxySettingsActivity extends Activity {
                 () -> listener.onText(input.getText().toString().trim()));
     }
 
-    private void save() {
+    private boolean checkConnection() {
         if (mode != Prefs.MODE_SYSTEM && type == Prefs.PROXY_NONE) {
             toast("请选择代理协议：HTTP 或 SOCKS5");
-            return;
+            return false;
         }
         if (mode != Prefs.MODE_SYSTEM) {
             if (TextUtils.isEmpty(host)) {
                 toast("请填写代理主机地址");
-                return;
+                return false;
             }
             if (port < 1 || port > 65535) {
                 toast("请填写有效端口");
-                return;
+                return false;
             }
+        }
+        return true;
+    }
+
+    /** 只保存连接方式：模式、协议、主机、端口、账号密码。 */
+    private void saveConnection() {
+        if (!checkConnection()) {
+            return;
         }
         Prefs.save(this, Prefs.searchIndex(this), Prefs.searchTemplate(this),
                 type, host, port, user, pass);
         Prefs.setProxyMode(this, mode);
-        Prefs.setProxyWhitelist(this, whitelist);
         setResult(RESULT_OK);
         if (mode == Prefs.MODE_SYSTEM) {
-            toast("已切换为系统网络，全部直连");
+            toast("连接设置已保存：系统网络，返回浏览器后生效");
         } else if (mode == Prefs.MODE_WHITELIST) {
-            toast(whitelist.isEmpty()
-                    ? "白名单为空，保存后等于直连"
-                    : "白名单代理已保存（" + whitelist.size() + " 个域名）");
+            toast("连接设置已保存：白名单代理，返回浏览器后生效");
         } else {
-            toast("全局代理已保存");
+            toast("连接设置已保存：全局代理，返回浏览器后生效");
         }
-        finish();
+    }
+
+    /** 只保存白名单列表。 */
+    private void saveWhitelist() {
+        if (mode == Prefs.MODE_WHITELIST) {
+            if (!checkConnection()) {
+                return;
+            }
+            Prefs.save(this, Prefs.searchIndex(this), Prefs.searchTemplate(this),
+                    type, host, port, user, pass);
+            Prefs.setProxyMode(this, mode);
+        }
+        Prefs.setProxyWhitelist(this, whitelist);
+        setResult(RESULT_OK);
+        String count = whitelist.isEmpty() ? "为空" : whitelist.size() + " 个域名";
+        if (mode == Prefs.MODE_WHITELIST) {
+            toast("白名单已保存（" + count + "）");
+        } else {
+            toast("白名单已保存（" + count + "），切到白名单模式后生效");
+        }
     }
 
     // ==================== 自检 ====================

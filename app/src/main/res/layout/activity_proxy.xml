@@ -39,18 +39,6 @@
                 android:textSize="22sp"
                 android:textStyle="bold" />
 
-            <TextView
-                android:id="@+id/btn_proxy_save"
-                android:layout_width="wrap_content"
-                android:layout_height="38dp"
-                android:background="@drawable/bg_icon_button"
-                android:gravity="center"
-                android:minWidth="56dp"
-                android:paddingStart="14dp"
-                android:paddingEnd="14dp"
-                android:text="保存"
-                android:textColor="@color/ink"
-                android:textSize="14sp" />
         </LinearLayout>
 
         <TextView
@@ -330,6 +318,36 @@
                     android:src="@drawable/ic_chevron"
                     android:tint="#C7C7CC" />
             </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="0.5dp"
+                android:layout_marginStart="16dp"
+                android:layout_marginEnd="16dp"
+                android:background="@color/sep" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="end"
+                android:orientation="horizontal"
+                android:paddingStart="16dp"
+                android:paddingTop="8dp"
+                android:paddingEnd="16dp"
+                android:paddingBottom="10dp">
+
+                <TextView
+                    android:id="@+id/btn_proxy_save_conn"
+                    android:layout_width="wrap_content"
+                    android:layout_height="34dp"
+                    android:background="@drawable/bg_icon_button"
+                    android:gravity="center"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp"
+                    android:text="保存连接设置"
+                    android:textColor="@color/ink"
+                    android:textSize="13sp" />
+            </LinearLayout>
         </LinearLayout>
 
         <TextView
@@ -366,7 +384,7 @@
                 android:layout_marginTop="4dp"
                 android:layout_marginBottom="8dp"
                 android:lineSpacingExtra="3dp"
-                android:text="只代理名单内的网站，其余直接连网。填域名即可，自动包含它的子域名。"
+                android:text="只代理名单内的网站，其余直接连网。填域名即可，自动包含它的子域名；切到白名单模式后生效。"
                 android:textColor="@color/hint"
                 android:textSize="11sp" />
         </LinearLayout>
