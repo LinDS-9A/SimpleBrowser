@@ -66,6 +66,8 @@ public class ProxySettingsActivity extends Activity {
         super.onCreate(state);
         setContentView(R.layout.activity_proxy);
 
+        connDirty = !Prefs.connSaved(this);
+        listDirty = !Prefs.whitelistSaved(this);
         mode = Prefs.proxyMode(this);
         whitelist = Prefs.proxyWhitelist(this);
         type = Prefs.proxyType(this);
@@ -301,6 +303,14 @@ public class ProxySettingsActivity extends Activity {
         });
     }
 
+    @Override
+    public void onConfigurationChanged(android.content.res.Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        if (Theme.mode(this) == Theme.FOLLOW) {
+            recreate();
+        }
+    }
+
     private int dp(int value) {
         return (int) (value * getResources().getDisplayMetrics().density);
     }
@@ -386,6 +396,7 @@ public class ProxySettingsActivity extends Activity {
         Prefs.save(this, Prefs.searchIndex(this), Prefs.searchTemplate(this),
                 type, host, port, user, pass);
         Prefs.setProxyMode(this, mode);
+        Prefs.setConnSaved(this, true);
         setResult(RESULT_OK);
         connDirty = false;
         updateSaveButtons();
@@ -409,6 +420,7 @@ public class ProxySettingsActivity extends Activity {
             Prefs.setProxyMode(this, mode);
         }
         Prefs.setProxyWhitelist(this, whitelist);
+        Prefs.setWhitelistSaved(this, true);
         setResult(RESULT_OK);
         listDirty = false;
         updateSaveButtons();

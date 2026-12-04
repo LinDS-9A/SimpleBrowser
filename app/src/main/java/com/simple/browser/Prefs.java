@@ -103,6 +103,25 @@ public final class Prefs {
         sp(c).edit().putInt("proxy_mode", mode).apply();
     }
 
+    /** 是否保存过连接设置（用于代理页按钮的“已保存”状态）。 */
+    public static boolean connSaved(Context c) {
+        return sp(c).getBoolean("proxy_conn_saved",
+                sp(c).contains("proxy_mode") || proxyType(c) != PROXY_NONE);
+    }
+
+    public static void setConnSaved(Context c, boolean saved) {
+        sp(c).edit().putBoolean("proxy_conn_saved", saved).apply();
+    }
+
+    /** 是否保存过白名单。 */
+    public static boolean whitelistSaved(Context c) {
+        return sp(c).getBoolean("proxy_list_saved", sp(c).contains("proxy_whitelist"));
+    }
+
+    public static void setWhitelistSaved(Context c, boolean saved) {
+        sp(c).edit().putBoolean("proxy_list_saved", saved).apply();
+    }
+
     public static java.util.List<String> proxyWhitelist(Context c) {
         java.util.List<String> list = new java.util.ArrayList<>();
         String raw = sp(c).getString("proxy_whitelist", "");

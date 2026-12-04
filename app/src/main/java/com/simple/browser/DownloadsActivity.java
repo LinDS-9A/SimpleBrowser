@@ -55,6 +55,14 @@ public class DownloadsActivity extends Activity {
     }
 
     @Override
+    public void onConfigurationChanged(android.content.res.Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        if (Theme.mode(this) == Theme.FOLLOW) {
+            recreate();
+        }
+    }
+
+    @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         setContentView(R.layout.activity_downloads);
