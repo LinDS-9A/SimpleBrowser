@@ -35,6 +35,37 @@
     </LinearLayout>
 
     <LinearLayout
+        android:id="@+id/tool_proxy"
+        android:layout_width="match_parent"
+        android:layout_height="46dp"
+        android:background="@drawable/bg_sheet_row"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="12dp"
+        android:paddingEnd="12dp">
+
+        <ImageView
+            android:layout_width="20dp"
+            android:layout_height="20dp"
+            android:contentDescription="代理模式"
+            android:src="@drawable/ic_network" />
+
+        <TextView
+            android:id="@+id/tv_tool_proxy"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="11dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:singleLine="true"
+            android:text="代理模式"
+            android:textColor="@color/ink"
+            android:textSize="14sp" />
+    </LinearLayout>
+
+    <LinearLayout
         android:id="@+id/tool_bookmarks"
         android:layout_width="match_parent"
         android:layout_height="46dp"

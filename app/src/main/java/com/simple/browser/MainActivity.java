@@ -891,6 +891,14 @@ public class MainActivity extends Activity {
         openUrl(target);
     }
 
+    private void showProxyModePicker() {
+        int mode = Prefs.proxyMode(this);
+        SheetDialog.list(this, "代理模式", Prefs.MODE_NAMES, mode, which -> {
+            Prefs.setProxyMode(this, which);
+            applyProxy(true);
+        });
+    }
+
     private void showUaPicker() {
         String[] items = {"默认 · 手机版", "电脑版 Chrome", "iPhone Safari"};
         SheetDialog.list(this, "浏览器标识", items, uaIndex, which -> {
@@ -947,6 +955,16 @@ public class MainActivity extends Activity {
         content.findViewById(R.id.tool_ua).setOnClickListener(v -> {
             popup.dismiss();
             showUaPicker();
+        });
+        TextView proxyEntry = content.findViewById(R.id.tv_tool_proxy);
+        if (proxyEntry != null) {
+            int mode = Prefs.proxyMode(this);
+            proxyEntry.setText(mode >= 0 && mode < Prefs.MODE_NAMES.length
+                    ? "代理模式 · " + Prefs.MODE_NAMES[mode] : "代理模式");
+        }
+        content.findViewById(R.id.tool_proxy).setOnClickListener(v -> {
+            popup.dismiss();
+            showProxyModePicker();
         });
         content.findViewById(R.id.tool_addhome).setOnClickListener(v -> {
             popup.dismiss();
@@ -1580,9 +1598,10 @@ public class MainActivity extends Activity {
     }
 
     private void applyProxy(boolean reloadAfter) {
+        int mode = Prefs.proxyMode(this);
         int type = Prefs.proxyType(this);
         if (!proxySupported) {
-            if (type != Prefs.PROXY_NONE) {
+            if (mode != Prefs.MODE_SYSTEM) {
                 Toast.makeText(this, "当前系统 WebView 不支持应用内代理", Toast.LENGTH_LONG).show();
             }
             return;
@@ -1590,10 +1609,22 @@ public class MainActivity extends Activity {
         stopLocalProxy();
 
         ProxyController controller = ProxyController.getInstance();
-        if (type == Prefs.PROXY_NONE) {
+        if (mode != Prefs.MODE_SYSTEM && type == Prefs.PROXY_NONE) {
             controller.clearProxyOverride(mainExecutor, () -> {
                 if (reloadAfter) {
-                    Toast.makeText(this, "已关闭代理，使用直连", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, "还没选择代理协议，请到设置里配置代理服务器",
+                            Toast.LENGTH_LONG).show();
+                    reloadNow();
+                }
+            });
+            return;
+        }
+        if (mode == Prefs.MODE_SYSTEM) {
+            controller.clearProxyOverride(mainExecutor, () -> {
+                if (reloadAfter) {
+                    Toast.makeText(this, mode == Prefs.MODE_SYSTEM
+                            ? "已切换为系统网络，全部直连"
+                            : "已关闭代理，使用直连", Toast.LENGTH_SHORT).show();
                     reloadNow();
                 }
             });
@@ -1603,18 +1634,26 @@ public class MainActivity extends Activity {
         String host = Prefs.proxyHost(this);
         int port = Prefs.proxyPort(this);
         if (host.isEmpty() || port <= 0) {
-            controller.clearProxyOverride(mainExecutor, () -> { });
+            controller.clearProxyOverride(mainExecutor, () -> {
+                if (reloadAfter) {
+                    Toast.makeText(this, "还没配置代理服务器，请先到设置里填写",
+                            Toast.LENGTH_LONG).show();
+                }
+            });
             return;
         }
 
         final String user = Prefs.proxyUser(this);
         final String pass = Prefs.proxyPass(this);
         final int proxyType = type;
+        final int proxyMode = mode;
+        final java.util.List<String> rules = mode == Prefs.MODE_WHITELIST
+                ? Prefs.proxyWhitelist(this) : null;
         final boolean reload = reloadAfter;
 
         // 本地转发端口要在后台线程启动（主线程禁止网络操作）
         new Thread(() -> {
-            LocalProxy lp = new LocalProxy(proxyType, host, port, user, pass);
+            LocalProxy lp = new LocalProxy(proxyType, host, port, user, pass, rules);
             int localPort;
             try {
                 localPort = lp.start();
@@ -1633,9 +1672,17 @@ public class MainActivity extends Activity {
                 try {
                     controller.setProxyOverride(config, mainExecutor, () -> {
                         if (reload) {
-                            String kind = proxyType == Prefs.PROXY_HTTP ? "HTTP" : "SOCKS5";
-                            Toast.makeText(this, kind + " 代理已启用（本地转发 "
-                                    + host + ":" + port + "）", Toast.LENGTH_SHORT).show();
+                            if (proxyMode == Prefs.MODE_WHITELIST) {
+                                int count = rules == null ? 0 : rules.size();
+                                Toast.makeText(this, count == 0
+                                        ? "白名单代理已启用，但白名单为空（等于直连）"
+                                        : "白名单代理已启用，" + count + " 个域名走代理",
+                                        Toast.LENGTH_SHORT).show();
+                            } else {
+                                String kind = proxyType == Prefs.PROXY_HTTP ? "HTTP" : "SOCKS5";
+                                Toast.makeText(this, kind + " 全局代理已启用（本地转发 "
+                                        + host + ":" + port + "）", Toast.LENGTH_SHORT).show();
+                            }
                             reloadNow();
                         }
                     });

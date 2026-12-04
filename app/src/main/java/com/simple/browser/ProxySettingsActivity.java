@@ -10,6 +10,7 @@ import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageButton;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -26,12 +27,17 @@ public class ProxySettingsActivity extends Activity {
 
     private static final String[] TYPE_NAMES = {"不使用", "HTTP 代理", "SOCKS5 代理"};
 
+    private int mode;
+    private java.util.List<String> whitelist;
     private int type;
     private String host;
     private int port;
     private String user;
     private String pass;
 
+    private TextView modeValue;
+    private LinearLayout whitelistBox;
+    private View whitelistHeader;
     private TextView typeValue;
     private TextView hostValue;
     private TextView portValue;
@@ -50,12 +56,17 @@ public class ProxySettingsActivity extends Activity {
         getWindow().setNavigationBarColor(0xFFF4F4F6);
         setContentView(R.layout.activity_proxy);
 
+        mode = Prefs.proxyMode(this);
+        whitelist = Prefs.proxyWhitelist(this);
         type = Prefs.proxyType(this);
         host = Prefs.proxyHost(this);
         port = Prefs.proxyPort(this);
         user = Prefs.proxyUser(this);
         pass = Prefs.proxyPass(this);
 
+        modeValue = findViewById(R.id.tv_proxy_mode_value);
+        whitelistBox = findViewById(R.id.layout_whitelist);
+        whitelistHeader = findViewById(R.id.whitelist_header);
         typeValue = findViewById(R.id.tv_proxy_type_value);
         hostValue = findViewById(R.id.tv_proxy_host_value);
         portValue = findViewById(R.id.tv_proxy_port_value);
@@ -71,7 +82,9 @@ public class ProxySettingsActivity extends Activity {
         ((ImageButton) findViewById(R.id.btn_proxy_back)).setOnClickListener(v -> finish());
         findViewById(R.id.btn_proxy_save).setOnClickListener(v -> save());
 
+        findViewById(R.id.row_proxy_mode).setOnClickListener(v -> pickMode());
         findViewById(R.id.row_proxy_type).setOnClickListener(v -> pickType());
+        refreshWhitelist();
         hostRow.setOnClickListener(v -> editText("主机地址", host, false, value -> {
             host = value;
             refresh();
@@ -100,19 +113,152 @@ public class ProxySettingsActivity extends Activity {
         }));
 
         findViewById(R.id.row_proxy_test).setOnClickListener(v -> testProxy());
+        refresh();
+    }
+
+    private void pickMode() {
+        SheetDialog.list(this, "代理模式", Prefs.MODE_NAMES, mode, which -> {
+            mode = which;
+            refresh();
+        });
+    }
+
+    private void refreshWhitelist() {
+        whitelistBox.removeAllViews();
+        for (int i = 0; i < whitelist.size(); i++) {
+            final int index = i;
+            whitelistBox.addView(buildWhitelistRow(whitelist.get(i), index));
+            whitelistBox.addView(separator());
+        }
+        whitelistBox.addView(buildAddRow());
+    }
+
+    private View separator() {
+        View line = new View(this);
+        line.setBackgroundColor(getResources().getColor(R.color.sep));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                Math.max(1, dp(1) / 2));
+        lp.leftMargin = dp(16);
+        lp.rightMargin = dp(16);
+        line.setLayoutParams(lp);
+        return line;
+    }
+
+    private View buildWhitelistRow(String domain, int index) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(16), 0, dp(8), 0);
+        row.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(56)));
+
+        TextView name = new TextView(this);
+        name.setText(domain);
+        name.setTextSize(15);
+        name.setTextColor(getResources().getColor(R.color.ink));
+        name.setSingleLine(true);
+        name.setEllipsize(TextUtils.TruncateAt.END);
+        row.addView(name, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        ImageButton del = new ImageButton(this);
+        del.setBackgroundResource(R.drawable.bg_icon_button);
+        del.setImageResource(R.drawable.ic_close);
+        del.setPadding(dp(9), dp(9), dp(9), dp(9));
+        del.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+        del.setContentDescription("删除");
+        del.setOnClickListener(v -> {
+            if (index >= 0 && index < whitelist.size()) {
+                whitelist.remove(index);
+                refreshWhitelist();
+            }
+        });
+        row.addView(del, new LinearLayout.LayoutParams(dp(34), dp(34)));
+        return row;
+    }
+
+    private View buildAddRow() {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(16), 0, dp(16), 0);
+        row.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(52)));
+        row.setOnClickListener(v -> promptAddDomain());
+
+        ImageButton plus = new ImageButton(this);
+        plus.setBackground(null);
+        plus.setImageResource(R.drawable.ic_plus_row);
+        plus.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+        plus.setContentDescription("添加域名");
+        row.addView(plus, new LinearLayout.LayoutParams(dp(20), dp(20)));
+
+        TextView label = new TextView(this);
+        label.setText("添加域名");
+        label.setTextSize(14);
+        label.setTextColor(getResources().getColor(R.color.sub));
+        label.setPadding(dp(10), 0, 0, 0);
+        row.addView(label);
+        return row;
+    }
+
+    private void promptAddDomain() {
+        EditText input = SheetDialog.field(this, "", "github.com", false);
+        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
+        SheetDialog.form(this, "添加白名单域名", input, "添加", () -> {
+            String raw = input.getText().toString().trim();
+            if (raw.isEmpty()) {
+                return;
+            }
+            String value = raw.toLowerCase();
+            if (value.startsWith("http://")) {
+                value = value.substring(7);
+            } else if (value.startsWith("https://")) {
+                value = value.substring(8);
+            }
+            int slash = value.indexOf('/');
+            if (slash >= 0) {
+                value = value.substring(0, slash);
+            }
+            if (value.isEmpty()) {
+                toast("域名格式不对");
+                return;
+            }
+            for (String old : whitelist) {
+                if (old.equalsIgnoreCase(value)) {
+                    toast("已经在名单里了");
+                    return;
+                }
+            }
+            whitelist.add(value);
+            refreshWhitelist();
+        });
+    }
+
+    private int dp(int value) {
+        return (int) (value * getResources().getDisplayMetrics().density);
     }
 
     private void refresh() {
         if (type < 0 || type >= TYPE_NAMES.length) {
             type = Prefs.PROXY_NONE;
         }
+        if (mode < 0 || mode >= Prefs.MODE_NAMES.length) {
+            mode = Prefs.MODE_SYSTEM;
+        }
+        modeValue.setText(Prefs.MODE_NAMES[mode]);
         typeValue.setText(TYPE_NAMES[type].replace(" 代理", ""));
         hostValue.setText(TextUtils.isEmpty(host) ? "未填写" : host);
         portValue.setText(port > 0 ? String.valueOf(port) : "未填写");
         userValue.setText(TextUtils.isEmpty(user) ? "可选" : user);
         passValue.setText(TextUtils.isEmpty(pass) ? "可选" : "••••••");
 
-        boolean enabled = type != Prefs.PROXY_NONE;
+        boolean whitelistOn = mode == Prefs.MODE_WHITELIST;
+        whitelistHeader.setVisibility(whitelistOn ? View.VISIBLE : View.GONE);
+        whitelistBox.setVisibility(whitelistOn ? View.VISIBLE : View.GONE);
+
+        boolean enabled = mode != Prefs.MODE_SYSTEM;
         View[] rows = {hostRow, portRow, userRow, passRow};
         for (View row : rows) {
             row.setEnabled(enabled);
@@ -150,7 +296,11 @@ public class ProxySettingsActivity extends Activity {
     }
 
     private void save() {
-        if (type != Prefs.PROXY_NONE) {
+        if (mode != Prefs.MODE_SYSTEM && type == Prefs.PROXY_NONE) {
+            toast("请选择代理协议：HTTP 或 SOCKS5");
+            return;
+        }
+        if (mode != Prefs.MODE_SYSTEM) {
             if (TextUtils.isEmpty(host)) {
                 toast("请填写代理主机地址");
                 return;
@@ -162,16 +312,26 @@ public class ProxySettingsActivity extends Activity {
         }
         Prefs.save(this, Prefs.searchIndex(this), Prefs.searchTemplate(this),
                 type, host, port, user, pass);
+        Prefs.setProxyMode(this, mode);
+        Prefs.setProxyWhitelist(this, whitelist);
         setResult(RESULT_OK);
-        toast(type == Prefs.PROXY_NONE ? "已关闭代理" : "代理已保存");
+        if (mode == Prefs.MODE_SYSTEM) {
+            toast("已切换为系统网络，全部直连");
+        } else if (mode == Prefs.MODE_WHITELIST) {
+            toast(whitelist.isEmpty()
+                    ? "白名单为空，保存后等于直连"
+                    : "白名单代理已保存（" + whitelist.size() + " 个域名）");
+        } else {
+            toast("全局代理已保存");
+        }
         finish();
     }
 
     // ==================== 自检 ====================
 
     private void testProxy() {
-        if (type == Prefs.PROXY_NONE) {
-            toast("当前未启用代理");
+        if (mode == Prefs.MODE_SYSTEM) {
+            toast("当前是系统网络，不走代理");
             return;
         }
         if (TextUtils.isEmpty(host) || port <= 0) {

@@ -93,10 +93,15 @@ public class SettingsActivity extends Activity {
         wallpaperValue.setText(new File(getFilesDir(), WALL_FILE).exists() ? "已自定义" : "默认壁纸");
         historyValue.setText(History.load(this).size() + " 条");
 
+        int mode = Prefs.proxyMode(this);
         int type = Prefs.proxyType(this);
         String host = Prefs.proxyHost(this);
         int port = Prefs.proxyPort(this);
-        if (type == Prefs.PROXY_NONE) {
+        if (mode == Prefs.MODE_SYSTEM) {
+            proxyValue.setText("系统网络");
+        } else if (mode == Prefs.MODE_WHITELIST) {
+            proxyValue.setText("白名单 · " + Prefs.proxyWhitelist(this).size() + " 个域名");
+        } else if (type == Prefs.PROXY_NONE) {
             proxyValue.setText("未使用");
         } else if (TextUtils.isEmpty(host)) {
             proxyValue.setText(type == Prefs.PROXY_SOCKS ? "SOCKS5 · 未配置" : "HTTP · 未配置");

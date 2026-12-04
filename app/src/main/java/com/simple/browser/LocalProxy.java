@@ -23,12 +23,15 @@ public class LocalProxy {
     private final int remotePort;
     private final String user;
     private final String pass;
+    /** null 表示全部走远端；非 null 时只有命中的域名走远端，其余直连。 */
+    private final java.util.List<String> whitelist;
 
     private volatile ServerSocket server;
     private volatile boolean running;
 
     public LocalProxy(int remoteType, String remoteHost, int remotePort,
-                      String user, String pass) {
+                      String user, String pass, java.util.List<String> whitelist) {
+        this.whitelist = whitelist;
         this.remoteType = remoteType;
         this.remoteHost = remoteHost;
         this.remotePort = remotePort;
@@ -136,7 +139,8 @@ public class LocalProxy {
             readFully(in, portBytes, 2);
             int port = ((portBytes[0] & 0xff) << 8) | (portBytes[1] & 0xff);
 
-            upstream = openUpstream(host, port);
+            boolean viaUpstream = whitelist == null || matches(host, whitelist);
+            upstream = viaUpstream ? openUpstream(host, port) : openDirect(host, port);
 
             out.write(new byte[]{0x05, 0x00, 0x00, 0x01, 0, 0, 0, 0, 0, 0});
             out.flush();
@@ -198,6 +202,66 @@ public class LocalProxy {
     }
 
     // ==================== 连远端 ====================
+
+    /** 直连目标，不经过远端代理（白名单模式下未命中的站点走这里）。 */
+    private Socket openDirect(String host, int port) throws IOException {
+        Socket socket = new Socket();
+        socket.setTcpNoDelay(true);
+        socket.connect(new InetSocketAddress(host, port), 10000);
+        socket.setSoTimeout(0);
+        return socket;
+    }
+
+    /** 域名是否命中白名单：支持 example.com 及其子域、*.example.com、带协议的写法。 */
+    public static boolean matches(String host, java.util.List<String> rules) {
+        if (host == null || rules == null) {
+            return false;
+        }
+        String h = host.trim().toLowerCase();
+        if (!h.contains("://")) {
+            int colon = h.lastIndexOf(':');
+            if (colon > 0 && h.indexOf(':') == colon) {
+                h = h.substring(0, colon);
+            }
+        }
+        while (h.endsWith(".")) {
+            h = h.substring(0, h.length() - 1);
+        }
+        if (h.isEmpty()) {
+            return false;
+        }
+        for (String raw : rules) {
+            if (raw == null) {
+                continue;
+            }
+            String r = raw.trim().toLowerCase();
+            if (r.startsWith("http://")) {
+                r = r.substring(7);
+            } else if (r.startsWith("https://")) {
+                r = r.substring(8);
+            }
+            int cut = r.indexOf('/');
+            if (cut >= 0) {
+                r = r.substring(0, cut);
+            }
+            int q = r.indexOf('?');
+            if (q >= 0) {
+                r = r.substring(0, q);
+            }
+            if (r.startsWith("*.")) {
+                r = r.substring(2);
+            } else if (r.startsWith(".")) {
+                r = r.substring(1);
+            }
+            if (r.isEmpty()) {
+                continue;
+            }
+            if (h.equals(r) || h.endsWith("." + r)) {
+                return true;
+            }
+        }
+        return false;
+    }
 
     private Socket openUpstream(String host, int port) throws IOException {
         Socket socket = new Socket();

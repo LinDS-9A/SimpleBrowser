@@ -23,6 +23,12 @@ public final class Prefs {
 
     public static final String CUSTOM_PLACEHOLDER = "https://www.baidu.com/s?wd=%s";
 
+    public static final int MODE_SYSTEM = 0;
+    public static final int MODE_GLOBAL = 1;
+    public static final int MODE_WHITELIST = 2;
+
+    public static final String[] MODE_NAMES = {"系统网络", "全局代理", "白名单代理"};
+
     public static final int PROXY_NONE = 0;
     public static final int PROXY_HTTP = 1;
     public static final int PROXY_SOCKS = 2;
@@ -85,6 +91,46 @@ public final class Prefs {
 
     public static String proxyPass(Context c) {
         return sp(c).getString("proxy_pass", "");
+    }
+
+    /** 代理模式：系统网络 / 全局 / 白名单。未设置时按是否配置了代理推断。 */
+    public static int proxyMode(Context c) {
+        int def = proxyType(c) != PROXY_NONE ? MODE_GLOBAL : MODE_SYSTEM;
+        return sp(c).getInt("proxy_mode", def);
+    }
+
+    public static void setProxyMode(Context c, int mode) {
+        sp(c).edit().putInt("proxy_mode", mode).apply();
+    }
+
+    public static java.util.List<String> proxyWhitelist(Context c) {
+        java.util.List<String> list = new java.util.ArrayList<>();
+        String raw = sp(c).getString("proxy_whitelist", "");
+        for (String line : raw.split("\n")) {
+            String item = line.trim();
+            if (!item.isEmpty()) {
+                list.add(item);
+            }
+        }
+        return list;
+    }
+
+    public static void setProxyWhitelist(Context c, java.util.List<String> items) {
+        StringBuilder sb = new StringBuilder();
+        for (String item : items) {
+            if (item == null) {
+                continue;
+            }
+            String value = item.trim();
+            if (value.isEmpty()) {
+                continue;
+            }
+            if (sb.length() > 0) {
+                sb.append('\n');
+            }
+            sb.append(value);
+        }
+        sp(c).edit().putString("proxy_whitelist", sb.toString()).apply();
     }
 
     /** 是否需要代理认证。 */
