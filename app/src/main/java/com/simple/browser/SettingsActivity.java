@@ -1,5 +1,7 @@
 package com.simple.browser;
 
+import android.content.Context;
+
 import android.app.Activity;
 import android.app.Dialog;
 import android.app.DownloadManager;
@@ -43,26 +45,32 @@ public class SettingsActivity extends Activity {
 
     private TextView searchValue;
     private TextView wallpaperValue;
+    private TextView themeValue;
     private TextView historyValue;
     private TextView proxyValue;
     private TextView versionValue;
     private TextView footer;
 
     @Override
+    protected void attachBaseContext(Context base) {
+        super.attachBaseContext(Theme.wrap(base));
+    }
+
+    @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
-        getWindow().setStatusBarColor(0xFFF4F4F6);
-        getWindow().setNavigationBarColor(0xFFF4F4F6);
         setContentView(R.layout.activity_settings);
 
         searchValue = findViewById(R.id.tv_search_value);
         wallpaperValue = findViewById(R.id.tv_wallpaper_value);
+        themeValue = findViewById(R.id.tv_theme_value);
         historyValue = findViewById(R.id.tv_history_value);
         proxyValue = findViewById(R.id.tv_proxy_value);
         versionValue = findViewById(R.id.tv_version_value);
         footer = findViewById(R.id.tv_footer);
 
         findViewById(R.id.btn_settings_back).setOnClickListener(v -> finish());
+        findViewById(R.id.row_theme).setOnClickListener(v -> pickTheme());
         findViewById(R.id.row_search).setOnClickListener(v -> pickSearchEngine());
         findViewById(R.id.row_wallpaper).setOnClickListener(v -> pickWallpaper());
         findViewById(R.id.row_history).setOnClickListener(v -> showHistory());
@@ -83,6 +91,12 @@ public class SettingsActivity extends Activity {
     }
 
     private void refreshValues() {
+        int themeMode = Theme.mode(this);
+        if (themeMode < 0 || themeMode >= Theme.NAMES.length) {
+            themeMode = Theme.FOLLOW;
+        }
+        themeValue.setText(Theme.NAMES[themeMode]);
+
         int index = Prefs.searchIndex(this);
         if (index >= 0 && index < Prefs.SEARCH_NAMES.length) {
             searchValue.setText(Prefs.SEARCH_NAMES[index]);
@@ -115,6 +129,15 @@ public class SettingsActivity extends Activity {
     }
 
     // ==================== 搜索引擎 ====================
+
+    private void pickTheme() {
+        int mode = Theme.mode(this);
+        SheetDialog.list(this, "深色模式", Theme.NAMES, mode, which -> {
+            Theme.setMode(this, which);
+            setResult(RESULT_OK);
+            recreate();
+        });
+    }
 
     private void pickSearchEngine() {
         int current = Math.min(Prefs.searchIndex(this), SEARCH_ITEMS.length - 1);

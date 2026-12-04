@@ -1,5 +1,7 @@
 package com.simple.browser;
 
+import android.content.Context;
+
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.os.Bundle;
@@ -50,10 +52,13 @@ public class ProxySettingsActivity extends Activity {
     private View passRow;
 
     @Override
+    protected void attachBaseContext(Context base) {
+        super.attachBaseContext(Theme.wrap(base));
+    }
+
+    @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
-        getWindow().setStatusBarColor(0xFFF4F4F6);
-        getWindow().setNavigationBarColor(0xFFF4F4F6);
         setContentView(R.layout.activity_proxy);
 
         mode = Prefs.proxyMode(this);

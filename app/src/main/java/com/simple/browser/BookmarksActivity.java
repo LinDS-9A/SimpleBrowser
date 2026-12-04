@@ -1,5 +1,7 @@
 package com.simple.browser;
 
+import android.content.Context;
+
 import android.app.Activity;
 import android.content.Intent;
 import android.os.Bundle;
@@ -24,10 +26,13 @@ public class BookmarksActivity extends Activity {
     private ScrollView scroll;
 
     @Override
+    protected void attachBaseContext(Context base) {
+        super.attachBaseContext(Theme.wrap(base));
+    }
+
+    @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
-        getWindow().setStatusBarColor(0xFFF4F4F6);
-        getWindow().setNavigationBarColor(0xFFF4F4F6);
         setContentView(R.layout.activity_bookmarks);
 
         container = findViewById(R.id.bm_container);

@@ -120,6 +120,7 @@ public class MainActivity extends Activity {
     private int uaIndex = 0;
     private boolean multiProfileSupported;
     private boolean restoringTabs;
+    private int appliedThemeMode;
     private final java.util.HashMap<WebView, String> pendingUrls = new java.util.HashMap<>();
     private int currentTabIndex = 0;
 
@@ -132,6 +133,11 @@ public class MainActivity extends Activity {
 
     private final Executor mainExecutor =
             command -> new Handler(Looper.getMainLooper()).post(command);
+
+    @Override
+    protected void attachBaseContext(Context base) {
+        super.attachBaseContext(Theme.wrap(base));
+    }
 
     @Override
     protected void onCreate(Bundle state) {
@@ -184,6 +190,7 @@ public class MainActivity extends Activity {
         newTab(null);
         requestLegacyStoragePermission();
 
+        appliedThemeMode = Theme.mode(this);
         proxySupported = supportsProxyOverride();
         applyProxy(false);
 
@@ -891,6 +898,14 @@ public class MainActivity extends Activity {
         openUrl(target);
     }
 
+    private void pickTheme() {
+        int mode = Theme.mode(this);
+        SheetDialog.list(this, "深色模式", Theme.NAMES, mode, which -> {
+            Theme.setMode(this, which);
+            recreate();
+        });
+    }
+
     private void showProxyModePicker() {
         int mode = Prefs.proxyMode(this);
         SheetDialog.list(this, "代理模式", Prefs.MODE_NAMES, mode, which -> {
@@ -962,6 +977,16 @@ public class MainActivity extends Activity {
             proxyEntry.setText(mode >= 0 && mode < Prefs.MODE_NAMES.length
                     ? "代理模式 · " + Prefs.MODE_NAMES[mode] : "代理模式");
         }
+        TextView themeEntry = content.findViewById(R.id.tv_tool_theme);
+        if (themeEntry != null) {
+            int themeMode = Theme.mode(this);
+            themeEntry.setText(themeMode >= 0 && themeMode < Theme.NAMES.length
+                    ? "深色模式 · " + Theme.NAMES[themeMode] : "深色模式");
+        }
+        content.findViewById(R.id.tool_theme).setOnClickListener(v -> {
+            popup.dismiss();
+            pickTheme();
+        });
         content.findViewById(R.id.tool_proxy).setOnClickListener(v -> {
             popup.dismiss();
             showProxyModePicker();
@@ -1362,6 +1387,10 @@ public class MainActivity extends Activity {
             return;
         }
         if (requestCode == RC_SETTINGS && resultCode == RESULT_OK) {
+            if (Theme.mode(this) != appliedThemeMode) {
+                recreate();
+                return;
+            }
             buildShortcuts();
             loadWallpaper();
             applyProxy(true);
