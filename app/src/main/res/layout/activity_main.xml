@@ -270,22 +270,44 @@
             android:paddingStart="16dp"
             android:paddingEnd="8dp">
 
-            <EditText
-                android:id="@+id/url"
+            <LinearLayout
+                android:id="@+id/url_box"
                 android:layout_width="0dp"
                 android:layout_height="38dp"
                 android:layout_weight="1"
                 android:background="@drawable/bg_url"
-                android:hint="@string/url_hint"
-                android:imeOptions="actionGo"
-                android:importantForAutofill="no"
-                android:inputType="textUri"
-                android:paddingStart="15dp"
-                android:paddingEnd="15dp"
-                android:singleLine="true"
-                android:textColor="@color/ink"
-                android:textColorHint="@color/hint"
-                android:textSize="14sp" />
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="6dp"
+                android:paddingEnd="2dp">
+
+                <EditText
+                    android:id="@+id/url"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:background="@null"
+                    android:hint="@string/url_hint"
+                    android:imeOptions="actionGo"
+                    android:importantForAutofill="no"
+                    android:inputType="textUri"
+                    android:paddingStart="10dp"
+                    android:paddingEnd="4dp"
+                    android:singleLine="true"
+                    android:textColor="@color/ink"
+                    android:textColorHint="@color/hint"
+                    android:textSize="14sp" />
+
+                <ImageButton
+                    android:id="@+id/btn_reload"
+                    android:layout_width="30dp"
+                    android:layout_height="30dp"
+                    android:background="@drawable/bg_icon_button"
+                    android:contentDescription="刷新"
+                    android:padding="5dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_reload" />
+            </LinearLayout>
 
             <ImageButton
                 android:id="@+id/btn_bookmark"
@@ -299,15 +321,15 @@
                 android:src="@drawable/ic_star" />
 
             <ImageButton
-                android:id="@+id/btn_settings"
+                android:id="@+id/btn_menu"
                 android:layout_width="40dp"
                 android:layout_height="40dp"
-                android:layout_marginStart="4dp"
+                android:layout_marginStart="2dp"
                 android:background="@drawable/bg_icon_button"
-                android:contentDescription="@string/nav_settings"
+                android:contentDescription="快捷功能"
                 android:padding="10dp"
                 android:scaleType="fitCenter"
-                android:src="@drawable/ic_settings" />
+                android:src="@drawable/ic_more" />
         </LinearLayout>
 
         <FrameLayout
@@ -379,17 +401,6 @@
             android:src="@drawable/ic_forward" />
 
         <ImageButton
-            android:id="@+id/btn_reload"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:background="@drawable/bg_icon_button"
-            android:contentDescription="@string/nav_reload"
-            android:padding="16dp"
-            android:scaleType="fitCenter"
-            android:src="@drawable/ic_reload" />
-
-        <ImageButton
             android:id="@+id/btn_tabs"
             android:layout_width="0dp"
             android:layout_height="match_parent"
@@ -410,6 +421,17 @@
             android:padding="16dp"
             android:scaleType="fitCenter"
             android:src="@drawable/ic_home" />
+
+        <ImageButton
+            android:id="@+id/btn_settings"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="@drawable/bg_icon_button"
+            android:contentDescription="设置"
+            android:padding="16dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_tune" />
     </LinearLayout>
 
     <!-- ============ 全屏视频层 ============ -->

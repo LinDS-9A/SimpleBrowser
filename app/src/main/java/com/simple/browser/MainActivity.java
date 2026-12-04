@@ -14,6 +14,7 @@ import android.graphics.Color;
 import android.graphics.Typeface;
 import android.content.res.ColorStateList;
 import android.graphics.PorterDuff;
+import android.graphics.drawable.ColorDrawable;
 import android.graphics.PorterDuffColorFilter;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
@@ -48,6 +49,7 @@ import android.widget.FrameLayout;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.PopupWindow;
 import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -103,6 +105,8 @@ public class MainActivity extends Activity {
     private ImageButton btnSettings;
     private ImageButton btnTabs;
     private ImageButton btnBookmark;
+    private ImageButton btnMenu;
+    private View urlBox;
 
     private FrameLayout webContainer;
     private FrameLayout fullscreenLayer;
@@ -111,6 +115,8 @@ public class MainActivity extends Activity {
     private ValueCallback<Uri[]> filePathCallback;
 
     private final List<WebView> tabs = new ArrayList<>();
+    private final List<Boolean> tabIncognito = new ArrayList<>();
+    private int uaIndex = 0;
     private int currentTabIndex = 0;
 
     private boolean showingHome = true;
@@ -154,6 +160,9 @@ public class MainActivity extends Activity {
         btnTabs = findViewById(R.id.btn_tabs);
         btnBookmark = findViewById(R.id.btn_bookmark);
         btnBookmark.setOnClickListener(v -> toggleBookmark());
+        btnMenu = findViewById(R.id.btn_menu);
+        btnMenu.setOnClickListener(v -> showToolsMenu());
+        urlBox = findViewById(R.id.url_box);
         findViewById(R.id.home_btn_bookmarks).setOnClickListener(v -> openBookmarks());
         findViewById(R.id.home_btn_tabs).setOnClickListener(v -> {
             if (tabs.isEmpty()) {
@@ -251,7 +260,9 @@ public class MainActivity extends Activity {
             urlBar.setTextColor(ink);
             urlBar.setHintTextColor(night
                     ? Color.parseColor("#8C8C92") : Color.parseColor("#9A9AA0"));
-            urlBar.setBackgroundResource(night ? R.drawable.bg_url_night : R.drawable.bg_url);
+            if (urlBox != null) {
+                urlBox.setBackgroundResource(night ? R.drawable.bg_url_night : R.drawable.bg_url);
+            }
         }
         if (bottomBar != null) {
             bottomBar.setBackgroundResource(
@@ -260,7 +271,7 @@ public class MainActivity extends Activity {
 
         PorterDuffColorFilter filter =
                 new PorterDuffColorFilter(ink, PorterDuff.Mode.SRC_IN);
-        ImageButton[] icons = {btnSettings, btnBack, btnForward, btnReload, btnTabs, btnHome, btnBookmark};
+        ImageButton[] icons = {btnSettings, btnBack, btnForward, btnReload, btnTabs, btnHome, btnBookmark, btnMenu};
         for (ImageButton button : icons) {
             if (button != null) {
                 button.setColorFilter(filter);
@@ -466,7 +477,10 @@ public class MainActivity extends Activity {
                     progress.setVisibility(View.GONE);
                     syncNav();
                 }
-                History.add(MainActivity.this, url, view.getTitle());
+                int pageIndex = tabs.indexOf(view);
+                if (pageIndex < 0 || pageIndex >= tabIncognito.size() || !tabIncognito.get(pageIndex)) {
+                    History.add(MainActivity.this, url, view.getTitle());
+                }
                 updateTabBadge();
                 refreshBookmarkIcon();
             }
@@ -522,6 +536,10 @@ public class MainActivity extends Activity {
     // ==================== 标签页 ====================
 
     private WebView newTab(String url) {
+        return newTab(url, false);
+    }
+
+    private WebView newTab(String url, boolean incognito) {
         if (tabs.size() >= MAX_TABS) {
             Toast.makeText(this, "标签已满（最多 " + MAX_TABS + " 个）", Toast.LENGTH_SHORT).show();
             return web;
@@ -533,6 +551,7 @@ public class MainActivity extends Activity {
         webContainer.addView(fresh, 0);
         setupWebView(fresh);
         tabs.add(fresh);
+        tabIncognito.add(incognito);
         switchTab(tabs.size() - 1);
         if (url != null && !url.isEmpty()) {
             fresh.loadUrl(url);
@@ -562,6 +581,9 @@ public class MainActivity extends Activity {
             return;
         }
         WebView closing = tabs.remove(index);
+        if (index < tabIncognito.size()) {
+            tabIncognito.remove(index);
+        }
         webContainer.removeView(closing);
         try {
             closing.destroy();
@@ -608,9 +630,13 @@ public class MainActivity extends Activity {
             WebView tab = tabs.get(i);
             String tabTitle = tab.getTitle();
             String tabUrl = tab.getUrl();
+            boolean incognitoTab = i < tabIncognito.size() && tabIncognito.get(i);
             String label = (tabTitle == null || tabTitle.trim().isEmpty())
                     ? (tabUrl == null || tabUrl.isEmpty() ? "空白页" : displayUrl(tabUrl))
                     : tabTitle.trim();
+            if (incognitoTab) {
+                label = "无痕 · " + label;
+            }
 
             LinearLayout row = new LinearLayout(this);
             row.setOrientation(LinearLayout.HORIZONTAL);
@@ -671,6 +697,17 @@ public class MainActivity extends Activity {
         });
         box.addView(addNew);
 
+        TextView addIncognito = new TextView(this);
+        addIncognito.setText("＋ 新建无痕标签");
+        addIncognito.setTextSize(14);
+        addIncognito.setTextColor(isNight() ? Color.parseColor("#9FB4FF") : Color.parseColor("#3B5BDB"));
+        addIncognito.setPadding(dp(22), dp(12), dp(22), dp(10));
+        addIncognito.setOnClickListener(v -> {
+            dialog.dismiss();
+            openIncognitoTab();
+        });
+        box.addView(addIncognito);
+
         scroll.addView(box);
         dialog.setContentView(scroll);
 
@@ -681,6 +718,83 @@ public class MainActivity extends Activity {
                     WindowManager.LayoutParams.WRAP_CONTENT);
         }
         dialog.show();
+    }
+
+    private void openIncognitoTab() {
+        newTab(null, true);
+        Toast.makeText(this, "已打开无痕标签，不记录浏览历史", Toast.LENGTH_SHORT).show();
+    }
+
+    private void translateCurrent() {
+        String url = web == null ? null : web.getUrl();
+        if (url == null || url.isEmpty() || url.startsWith("about:")) {
+            Toast.makeText(this, "当前没有可翻译的网页", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        String target = "https://fanyi.baidu.com/transpage?query=" + Uri.encode(url)
+                + "&from=auto&to=zh&source=url&render=1";
+        openUrl(target);
+    }
+
+    private void showUaPicker() {
+        String[] items = {"默认 · 手机版", "电脑版 Chrome", "iPhone Safari"};
+        SheetDialog.list(this, "浏览器标识", items, uaIndex, which -> {
+            uaIndex = which;
+            applyUserAgent();
+        });
+    }
+
+    private void applyUserAgent() {
+        String ua;
+        if (uaIndex == 1) {
+            ua = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) "
+                    + "Chrome/126.0.0.0 Safari/537.36";
+        } else if (uaIndex == 2) {
+            ua = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 "
+                    + "(KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1";
+        } else {
+            ua = null;
+        }
+        for (WebView tab : tabs) {
+            tab.getSettings().setUserAgentString(ua);
+        }
+        if (web != null) {
+            web.reload();
+        }
+        Toast.makeText(this, uaIndex == 0 ? "已恢复默认标识" : "已切换浏览器标识，正在刷新",
+                Toast.LENGTH_SHORT).show();
+    }
+
+    private void showToolsMenu() {
+        View content = getLayoutInflater().inflate(R.layout.popup_tools, null);
+        final PopupWindow popup = new PopupWindow(content,
+                dp(216), ViewGroup.LayoutParams.WRAP_CONTENT, true);
+        popup.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+        popup.setOutsideTouchable(true);
+        popup.setElevation(dp(10));
+
+        content.findViewById(R.id.tool_history).setOnClickListener(v -> {
+            popup.dismiss();
+            showHistoryPanel();
+        });
+        content.findViewById(R.id.tool_bookmarks).setOnClickListener(v -> {
+            popup.dismiss();
+            openBookmarks();
+        });
+        content.findViewById(R.id.tool_incognito).setOnClickListener(v -> {
+            popup.dismiss();
+            openIncognitoTab();
+        });
+        content.findViewById(R.id.tool_translate).setOnClickListener(v -> {
+            popup.dismiss();
+            translateCurrent();
+        });
+        content.findViewById(R.id.tool_ua).setOnClickListener(v -> {
+            popup.dismiss();
+            showUaPicker();
+        });
+
+        popup.showAsDropDown(btnMenu, -(dp(216) - dp(40)), dp(4));
     }
 
     private void showHistoryPanel() {
@@ -1396,7 +1510,11 @@ public class MainActivity extends Activity {
         }
         int index = currentTabIndex;
         String current = web == null ? null : web.getUrl();
+        boolean inc = index < tabIncognito.size() && tabIncognito.get(index);
         WebView old = tabs.remove(index);
+        if (index < tabIncognito.size()) {
+            tabIncognito.remove(index);
+        }
         webContainer.removeView(old);
         try {
             old.stopLoading();
@@ -1414,6 +1532,7 @@ public class MainActivity extends Activity {
         webContainer.addView(fresh, 0);
         setupWebView(fresh);
         tabs.add(index, fresh);
+        tabIncognito.add(index, inc);
         switchTab(index);
         applyInsets();
         if (current != null && !current.isEmpty()) {
