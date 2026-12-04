@@ -74,6 +74,7 @@ public class MainActivity extends Activity {
     private static final int RC_FILE = 1002;
     private static final int RC_PERM = 1003;
     private static final int RC_SETTINGS = 1004;
+    private static final int RC_BOOKMARKS = 1005;
     private static final int MAX_TABS = 8;
     private static final int COLUMNS = 4;
     private static final String WALL_FILE = "wallpaper.jpg";
@@ -90,7 +91,6 @@ public class MainActivity extends Activity {
     private ImageButton homeUrlGo;
     private ImageView homeSearchIcon;
     private LinearLayout homeTopBar;
-    private ImageView homeSettings;
 
     private WebView web;
     private EditText urlBar;
@@ -102,6 +102,7 @@ public class MainActivity extends Activity {
     private ImageButton btnHome;
     private ImageButton btnSettings;
     private ImageButton btnTabs;
+    private ImageButton btnBookmark;
 
     private FrameLayout webContainer;
     private FrameLayout fullscreenLayer;
@@ -139,7 +140,6 @@ public class MainActivity extends Activity {
         homeUrlGo = findViewById(R.id.home_url_go);
         homeSearchIcon = findViewById(R.id.home_search_icon);
         homeTopBar = findViewById(R.id.home_top_bar);
-        homeSettings = findViewById(R.id.home_settings);
 
         webContainer = findViewById(R.id.web_container);
         fullscreenLayer = findViewById(R.id.fullscreen_layer);
@@ -152,6 +152,16 @@ public class MainActivity extends Activity {
         btnHome = findViewById(R.id.btn_home);
         btnSettings = findViewById(R.id.btn_settings);
         btnTabs = findViewById(R.id.btn_tabs);
+        btnBookmark = findViewById(R.id.btn_bookmark);
+        btnBookmark.setOnClickListener(v -> toggleBookmark());
+        findViewById(R.id.home_btn_bookmarks).setOnClickListener(v -> openBookmarks());
+        findViewById(R.id.home_btn_tabs).setOnClickListener(v -> {
+            if (tabs.isEmpty()) {
+                newTab(null);
+            }
+            showTabsPanel();
+        });
+        findViewById(R.id.home_btn_settings).setOnClickListener(v -> openSettings());
 
         setupWindow();
         setupBrowserUi();
@@ -206,9 +216,13 @@ public class MainActivity extends Activity {
         tbLp.topMargin = statusInset + dp(8);
         homeTopBar.setLayoutParams(tbLp);
 
-        FrameLayout.LayoutParams hsLp = (FrameLayout.LayoutParams) homeSettings.getLayoutParams();
-        hsLp.topMargin = statusInset + dp(8);
-        homeSettings.setLayoutParams(hsLp);
+        View homeBar = findViewById(R.id.home_bar);
+        if (homeBar != null) {
+            FrameLayout.LayoutParams hbLp =
+                    (FrameLayout.LayoutParams) homeBar.getLayoutParams();
+            hbLp.bottomMargin = navInset + dp(20);
+            homeBar.setLayoutParams(hbLp);
+        }
 
         FrameLayout.LayoutParams bbLp = (FrameLayout.LayoutParams) bottomBar.getLayoutParams();
         bbLp.bottomMargin = navInset + dp(10);
@@ -246,7 +260,7 @@ public class MainActivity extends Activity {
 
         PorterDuffColorFilter filter =
                 new PorterDuffColorFilter(ink, PorterDuff.Mode.SRC_IN);
-        ImageButton[] icons = {btnSettings, btnBack, btnForward, btnReload, btnTabs, btnHome};
+        ImageButton[] icons = {btnSettings, btnBack, btnForward, btnReload, btnTabs, btnHome, btnBookmark};
         for (ImageButton button : icons) {
             if (button != null) {
                 button.setColorFilter(filter);
@@ -454,6 +468,7 @@ public class MainActivity extends Activity {
                 }
                 History.add(MainActivity.this, url, view.getTitle());
                 updateTabBadge();
+                refreshBookmarkIcon();
             }
 
             @Override
@@ -823,7 +838,6 @@ public class MainActivity extends Activity {
             }
             return false;
         });
-        homeSettings.setOnClickListener(v -> openSettings());
 
         homeUrl.setOnEditorActionListener((v, actionId, event) -> {
             if (actionId == EditorInfo.IME_ACTION_GO
@@ -1049,6 +1063,13 @@ public class MainActivity extends Activity {
             filePathCallback = null;
             return;
         }
+        if (requestCode == RC_BOOKMARKS && resultCode == RESULT_OK && data != null) {
+            String bmUrl = data.getStringExtra(BookmarksActivity.EXTRA_URL);
+            if (bmUrl != null && !bmUrl.isEmpty()) {
+                openUrl(bmUrl);
+            }
+            return;
+        }
         if (requestCode == RC_SETTINGS && resultCode == RESULT_OK) {
             buildShortcuts();
             loadWallpaper();
@@ -1228,6 +1249,42 @@ public class MainActivity extends Activity {
             return raw.substring(8);
         }
         return raw;
+    }
+
+    // ==================== 收藏夹 ====================
+
+    private void openBookmarks() {
+        startActivityForResult(new Intent(this, BookmarksActivity.class), RC_BOOKMARKS);
+    }
+
+    private void toggleBookmark() {
+        if (web == null) {
+            Toast.makeText(this, "当前没有打开的网页", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        String url = web.getUrl();
+        if (url == null || url.isEmpty() || url.startsWith("about:")) {
+            Toast.makeText(this, "当前页面不能收藏", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (Bookmarks.contains(this, url)) {
+            Bookmarks.remove(this, url);
+            Toast.makeText(this, "已取消收藏", Toast.LENGTH_SHORT).show();
+        } else {
+            String title = web.getTitle();
+            Bookmarks.add(this, title == null ? "" : title.trim(), url);
+            Toast.makeText(this, "已收藏到收藏夹", Toast.LENGTH_SHORT).show();
+        }
+        refreshBookmarkIcon();
+    }
+
+    private void refreshBookmarkIcon() {
+        if (btnBookmark == null) {
+            return;
+        }
+        String url = web == null ? null : web.getUrl();
+        boolean marked = url != null && Bookmarks.contains(this, url);
+        btnBookmark.setImageResource(marked ? R.drawable.ic_star_filled : R.drawable.ic_star);
     }
 
     // ==================== 设置与代理 ====================
