@@ -78,7 +78,7 @@ public class MainActivity extends Activity {
     private static final int RC_SETTINGS = 1004;
     private static final int RC_BOOKMARKS = 1005;
     private static final String INCOGNITO_PROFILE = "simple_incognito";
-    private static final int MAX_TABS = 8;
+    private static final int MAX_TABS = 16;
     private static final int COLUMNS = 4;
     private static final String WALL_FILE = "wallpaper.jpg";
 
@@ -120,6 +120,7 @@ public class MainActivity extends Activity {
     private int uaIndex = 0;
     private boolean multiProfileSupported;
     private boolean restoringTabs;
+    private final java.util.HashMap<WebView, String> pendingUrls = new java.util.HashMap<>();
     private int currentTabIndex = 0;
 
     private boolean showingHome = true;
@@ -192,15 +193,13 @@ public class MainActivity extends Activity {
         }
 
         boolean restored = false;
-        if (state == null) {
-            java.util.List<TabsStore.Item> saved = TabsStore.load(this);
-            if (!saved.isEmpty()) {
-                restored = restoreTabs(saved);
-            }
+        java.util.List<TabsStore.Item> saved = TabsStore.load(this);
+        if (!saved.isEmpty()) {
+            restored = restoreTabs(saved);
         }
-        if (restored) {
+        if (restored && !TabsStore.atHome(this)) {
             showBrowser();
-        } else if (startAtHome) {
+        } else if (restored || startAtHome) {
             showHome();
         } else {
             showBrowser();
@@ -503,9 +502,8 @@ public class MainActivity extends Activity {
                 }
                 updateTabBadge();
                 refreshBookmarkIcon();
-                if (view == web) {
-                    saveTabs();
-                }
+                pendingUrls.remove(view);
+                saveTabs();
             }
 
             @Override
@@ -580,6 +578,7 @@ public class MainActivity extends Activity {
         tabIncognito.add(incognito);
         switchTab(tabs.size() - 1);
         if (url != null && !url.isEmpty()) {
+            pendingUrls.put(fresh, url);
             fresh.loadUrl(url);
         } else {
             showHome();
@@ -610,22 +609,17 @@ public class MainActivity extends Activity {
             return false;
         }
         restoringTabs = true;
-        if (tabs.size() == 1) {
-            WebView only = tabs.get(0);
-            String u = only.getUrl();
-            if (u == null || u.isEmpty() || "about:blank".equals(u)) {
-                tabs.remove(0);
-                if (!tabIncognito.isEmpty()) {
-                    tabIncognito.remove(0);
-                }
-                webContainer.removeView(only);
-                try {
-                    only.destroy();
-                } catch (Throwable ignored) {
-                    // 忽略
-                }
+        for (WebView old : tabs) {
+            webContainer.removeView(old);
+            try {
+                old.destroy();
+            } catch (Throwable ignored) {
+                // 忽略
             }
         }
+        tabs.clear();
+        tabIncognito.clear();
+        currentTabIndex = 0;
         int count = Math.min(saved.size(), MAX_TABS);
         for (int i = 0; i < count; i++) {
             TabsStore.Item item = saved.get(i);
@@ -637,7 +631,6 @@ public class MainActivity extends Activity {
         int index = TabsStore.index(this);
         switchTab(Math.max(0, Math.min(index, tabs.size() - 1)));
         restoringTabs = false;
-        saveTabs();
         return true;
     }
 
@@ -650,6 +643,9 @@ public class MainActivity extends Activity {
         for (int i = 0; i < tabs.size(); i++) {
             String url = tabs.get(i).getUrl();
             if (url == null || url.isEmpty() || "about:blank".equals(url)) {
+                url = pendingUrls.get(tabs.get(i));
+            }
+            if (url == null || url.isEmpty() || "about:blank".equals(url)) {
                 continue;
             }
             TabsStore.Item item = new TabsStore.Item();
@@ -657,7 +653,8 @@ public class MainActivity extends Activity {
             item.incognito = i < tabIncognito.size() && tabIncognito.get(i);
             items.add(item);
         }
-        TabsStore.save(this, items, currentTabIndex);
+        boolean atHome = homeLayer != null && homeLayer.getVisibility() == View.VISIBLE;
+        TabsStore.save(this, items, currentTabIndex, atHome);
     }
 
     private void switchTab(int index) {
@@ -788,27 +785,41 @@ public class MainActivity extends Activity {
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         }
 
+        LinearLayout addRow = new LinearLayout(this);
+        addRow.setOrientation(LinearLayout.HORIZONTAL);
+        addRow.setPadding(dp(22), dp(10), dp(22), dp(8));
+
+        int addColor = isNight() ? Color.parseColor("#9FB4FF") : Color.parseColor("#3B5BDB");
+
         TextView addNew = new TextView(this);
         addNew.setText("＋ 新建标签");
         addNew.setTextSize(14);
-        addNew.setTextColor(isNight() ? Color.parseColor("#9FB4FF") : Color.parseColor("#3B5BDB"));
-        addNew.setPadding(dp(22), dp(14), dp(22), dp(6));
+        addNew.setTextColor(addColor);
+        addNew.setSingleLine(true);
+        addNew.setGravity(Gravity.CENTER_VERTICAL);
+        addNew.setPadding(0, dp(6), 0, dp(6));
         addNew.setOnClickListener(v -> {
             dialog.dismiss();
             newTab(null);
         });
-        box.addView(addNew);
+        addRow.addView(addNew, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         TextView addIncognito = new TextView(this);
         addIncognito.setText("＋ 新建无痕标签");
         addIncognito.setTextSize(14);
-        addIncognito.setTextColor(isNight() ? Color.parseColor("#9FB4FF") : Color.parseColor("#3B5BDB"));
-        addIncognito.setPadding(dp(22), dp(12), dp(22), dp(10));
+        addIncognito.setTextColor(addColor);
+        addIncognito.setSingleLine(true);
+        addIncognito.setGravity(Gravity.CENTER_VERTICAL);
+        addIncognito.setPadding(dp(8), dp(6), 0, dp(6));
         addIncognito.setOnClickListener(v -> {
             dialog.dismiss();
             openIncognitoTab();
         });
-        box.addView(addIncognito);
+        addRow.addView(addIncognito, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        box.addView(addRow);
 
         scroll.addView(box);
         dialog.setContentView(scroll);

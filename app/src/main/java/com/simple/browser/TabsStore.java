@@ -24,7 +24,7 @@ public final class TabsStore {
         return c.getSharedPreferences("settings", Context.MODE_PRIVATE);
     }
 
-    public static void save(Context c, List<Item> items, int index) {
+    public static void save(Context c, List<Item> items, int index, boolean atHome) {
         JSONArray array = new JSONArray();
         for (Item item : items) {
             JSONObject o = new JSONObject();
@@ -39,6 +39,7 @@ public final class TabsStore {
         sp(c).edit()
                 .putString("tab_session", array.toString())
                 .putInt("tab_session_index", index)
+                .putBoolean("tab_session_home", atHome)
                 .apply();
     }
 
@@ -70,7 +71,15 @@ public final class TabsStore {
         return sp(c).getInt("tab_session_index", 0);
     }
 
+    public static boolean atHome(Context c) {
+        return sp(c).getBoolean("tab_session_home", false);
+    }
+
     public static void clear(Context c) {
-        sp(c).edit().remove("tab_session").remove("tab_session_index").apply();
+        sp(c).edit()
+                .remove("tab_session")
+                .remove("tab_session_index")
+                .remove("tab_session_home")
+                .apply();
     }
 }
