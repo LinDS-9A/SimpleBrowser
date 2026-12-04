@@ -43,6 +43,16 @@ public class ProxySettingsActivity extends Activity {
     private TextView saveListBtn;
     private boolean connDirty = true;
     private boolean listDirty = true;
+    // 保存时的快照：只有和快照真的不一样才算“有改动”
+    private boolean hasSnapConn;
+    private boolean hasSnapList;
+    private int snapMode;
+    private int snapType;
+    private int snapPort;
+    private String snapHost = "";
+    private String snapUser = "";
+    private String snapPass = "";
+    private java.util.List<String> snapWhitelist = new java.util.ArrayList<>();
     private LinearLayout whitelistBox;
     private View whitelistHeader;
     private TextView typeValue;
@@ -66,15 +76,26 @@ public class ProxySettingsActivity extends Activity {
         super.onCreate(state);
         setContentView(R.layout.activity_proxy);
 
-        connDirty = !Prefs.connSaved(this);
-        listDirty = !Prefs.whitelistSaved(this);
         mode = Prefs.proxyMode(this);
         whitelist = Prefs.proxyWhitelist(this);
         type = Prefs.proxyType(this);
+
         host = Prefs.proxyHost(this);
         port = Prefs.proxyPort(this);
         user = Prefs.proxyUser(this);
         pass = Prefs.proxyPass(this);
+
+        hasSnapConn = Prefs.connSaved(this);
+        snapMode = mode;
+        snapType = type;
+        snapHost = host;
+        snapPort = port;
+        snapUser = user;
+        snapPass = pass;
+        hasSnapList = Prefs.whitelistSaved(this);
+        snapWhitelist = new java.util.ArrayList<>(whitelist);
+        connDirty = !hasSnapConn;
+        listDirty = !hasSnapList;
 
         modeValue = findViewById(R.id.tv_proxy_mode_value);
         whitelistBox = findViewById(R.id.layout_whitelist);
@@ -142,14 +163,38 @@ public class ProxySettingsActivity extends Activity {
         });
     }
 
+    /** 只有与已保存的值真的不同才变蓝，点开看一眼同一个选项不会误判。 */
     private void markConnDirty() {
-        connDirty = true;
+        if (hasSnapConn) {
+            connDirty = snapMode != mode || snapType != type || snapPort != port
+                    || !same(snapHost, host) || !same(snapUser, user) || !same(snapPass, pass);
+        } else {
+            connDirty = true;
+        }
         updateSaveButtons();
     }
 
     private void markListDirty() {
-        listDirty = true;
+        listDirty = !hasSnapList || !sameList(snapWhitelist, whitelist);
         updateSaveButtons();
+    }
+
+    private boolean same(String a, String b) {
+        String left = a == null ? "" : a;
+        String right = b == null ? "" : b;
+        return left.equals(right);
+    }
+
+    private boolean sameList(java.util.List<String> a, java.util.List<String> b) {
+        if (a.size() != b.size()) {
+            return false;
+        }
+        for (int i = 0; i < a.size(); i++) {
+            if (!same(a.get(i), b.get(i))) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private void updateSaveButtons() {
@@ -397,6 +442,13 @@ public class ProxySettingsActivity extends Activity {
                 type, host, port, user, pass);
         Prefs.setProxyMode(this, mode);
         Prefs.setConnSaved(this, true);
+        hasSnapConn = true;
+        snapMode = mode;
+        snapType = type;
+        snapHost = host;
+        snapPort = port;
+        snapUser = user;
+        snapPass = pass;
         setResult(RESULT_OK);
         connDirty = false;
         updateSaveButtons();
@@ -421,6 +473,8 @@ public class ProxySettingsActivity extends Activity {
         }
         Prefs.setProxyWhitelist(this, whitelist);
         Prefs.setWhitelistSaved(this, true);
+        hasSnapList = true;
+        snapWhitelist = new java.util.ArrayList<>(whitelist);
         setResult(RESULT_OK);
         listDirty = false;
         updateSaveButtons();
