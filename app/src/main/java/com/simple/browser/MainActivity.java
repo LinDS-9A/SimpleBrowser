@@ -122,6 +122,7 @@ public class MainActivity extends Activity {
     private boolean restoringTabs;
     private int appliedThemeMode;
     private final java.util.HashMap<WebView, String> pendingUrls = new java.util.HashMap<>();
+    private final java.util.HashMap<WebView, String> lastUrls = new java.util.HashMap<>();
     private int currentTabIndex = 0;
 
     private boolean showingHome = true;
@@ -200,11 +201,11 @@ public class MainActivity extends Activity {
         }
 
         boolean restored = false;
-        java.util.List<TabsStore.Item> saved = TabsStore.load(this);
+        java.util.List<SessionStore.Item> saved = SessionStore.load(this);
         if (saved.isEmpty()) {
-            String lastUrl = TabsStore.lastUrl(this);
+            String lastUrl = SessionStore.lastUrl(this);
             if (!lastUrl.isEmpty()) {
-                TabsStore.Item fallback = new TabsStore.Item();
+                SessionStore.Item fallback = new SessionStore.Item();
                 fallback.url = lastUrl;
                 saved.add(fallback);
             }
@@ -212,7 +213,7 @@ public class MainActivity extends Activity {
         if (!saved.isEmpty()) {
             restored = restoreTabs(saved);
         }
-        if (restored && !TabsStore.atHome(this)) {
+        if (restored && !SessionStore.atHome(this)) {
             showBrowser();
         } else if (restored || startAtHome) {
             showHome();
@@ -494,6 +495,11 @@ public class MainActivity extends Activity {
 
             @Override
             public void onPageStarted(WebView view, String url, Bitmap favicon) {
+                if (url != null && !url.isEmpty() && !"about:blank".equals(url)) {
+                    lastUrls.put(view, url);
+                    pendingUrls.remove(view);
+                    saveTabs();
+                }
                 if (view != web) {
                     return;
                 }
@@ -507,6 +513,9 @@ public class MainActivity extends Activity {
 
             @Override
             public void onPageFinished(WebView view, String url) {
+                if (url != null && !url.isEmpty() && !"about:blank".equals(url)) {
+                    lastUrls.put(view, url);
+                }
                 if (view == web) {
                     progress.setVisibility(View.GONE);
                     syncNav();
@@ -594,6 +603,7 @@ public class MainActivity extends Activity {
         switchTab(tabs.size() - 1);
         if (url != null && !url.isEmpty()) {
             pendingUrls.put(fresh, url);
+            lastUrls.put(fresh, url);
             fresh.loadUrl(url);
         } else {
             showHome();
@@ -625,7 +635,7 @@ public class MainActivity extends Activity {
     }
 
     /** 冷启动恢复上次的标签页；返回是否恢复成功。 */
-    private boolean restoreTabs(java.util.List<TabsStore.Item> saved) {
+    private boolean restoreTabs(java.util.List<SessionStore.Item> saved) {
         if (saved.isEmpty()) {
             return false;
         }
@@ -637,8 +647,10 @@ public class MainActivity extends Activity {
         }
     }
 
-    private boolean doRestoreTabs(java.util.List<TabsStore.Item> saved) {
+    private boolean doRestoreTabs(java.util.List<SessionStore.Item> saved) {
         for (WebView old : tabs) {
+            lastUrls.remove(old);
+            pendingUrls.remove(old);
             webContainer.removeView(old);
             try {
                 old.destroy();
@@ -651,13 +663,13 @@ public class MainActivity extends Activity {
         currentTabIndex = 0;
         int count = Math.min(saved.size(), MAX_TABS);
         for (int i = 0; i < count; i++) {
-            TabsStore.Item item = saved.get(i);
+            SessionStore.Item item = saved.get(i);
             newTab(item.url, item.incognito);
         }
         if (tabs.isEmpty()) {
             return false;
         }
-        int index = TabsStore.index(this);
+        int index = SessionStore.index(this);
         switchTab(Math.max(0, Math.min(index, tabs.size() - 1)));
         return true;
     }
@@ -667,22 +679,30 @@ public class MainActivity extends Activity {
         if (restoringTabs) {
             return;
         }
-        java.util.List<TabsStore.Item> items = new java.util.ArrayList<>();
+        java.util.List<SessionStore.Item> items = new java.util.ArrayList<>();
         for (int i = 0; i < tabs.size(); i++) {
-            String url = tabs.get(i).getUrl();
+            WebView tab = tabs.get(i);
+            String url = lastUrls.get(tab);
             if (url == null || url.isEmpty() || "about:blank".equals(url)) {
-                url = pendingUrls.get(tabs.get(i));
+                url = tab.getUrl();
+            }
+            if (url == null || url.isEmpty() || "about:blank".equals(url)) {
+                url = pendingUrls.get(tab);
             }
             if (url == null || url.isEmpty() || "about:blank".equals(url)) {
                 continue;
             }
-            TabsStore.Item item = new TabsStore.Item();
+            SessionStore.Item item = new SessionStore.Item();
             item.url = url;
             item.incognito = i < tabIncognito.size() && tabIncognito.get(i);
             items.add(item);
         }
+        if (items.isEmpty()) {
+            // 没有可恢复的页面就不覆盖上次记录，避免启动瞬间把会话清空
+            return;
+        }
         boolean atHome = homeLayer != null && homeLayer.getVisibility() == View.VISIBLE;
-        TabsStore.save(this, items, currentTabIndex, atHome);
+        SessionStore.save(this, items, currentTabIndex, atHome);
     }
 
     private void switchTab(int index) {
@@ -718,6 +738,7 @@ public class MainActivity extends Activity {
         clearIncognitoProfileIfIdle();
         saveTabs();
         if (tabs.isEmpty()) {
+            SessionStore.clear(this);
             newTab(null);
             return;
         }
@@ -751,6 +772,15 @@ public class MainActivity extends Activity {
         title.setTextColor(isNight() ? Color.parseColor("#F2F2F4") : Color.parseColor("#121215"));
         title.setPadding(dp(22), 0, dp(22), dp(8));
         box.addView(title);
+
+        int savedCount = SessionStore.load(this).size();
+        TextView savedHint = new TextView(this);
+        savedHint.setText("本机已记录：" + savedCount + " 个标签");
+        savedHint.setTextSize(11);
+        savedHint.setTextColor(isNight()
+                ? Color.parseColor("#8E8E96") : Color.parseColor("#9A9AA0"));
+        savedHint.setPadding(dp(23), 0, dp(22), dp(10));
+        box.addView(savedHint);
 
         for (int i = 0; i < tabs.size(); i++) {
             final int index = i;
@@ -1546,7 +1576,10 @@ public class MainActivity extends Activity {
         errorView.setVisibility(View.GONE);
         web.setVisibility(View.VISIBLE);
         urlBar.setText(displayUrl(url));
+        lastUrls.put(web, url);
+        pendingUrls.put(web, url);
         web.loadUrl(url);
+        saveTabs();
     }
 
     private boolean looksLikeUrl(String q) {
