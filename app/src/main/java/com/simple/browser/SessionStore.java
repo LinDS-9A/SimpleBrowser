@@ -22,6 +22,9 @@ public final class SessionStore {
     public static class Item {
         public String url;
         public boolean incognito;
+        /** 空白标签（还没打开网页），恢复时按空白页还原，保留标签顺序和数量。 */
+        public boolean empty;
+        public String title;
     }
 
     private static final String FILE_NAME = "tabs_session.json";
@@ -39,8 +42,10 @@ public final class SessionStore {
         for (Item item : items) {
             JSONObject o = new JSONObject();
             try {
-                o.put("u", item.url);
+                o.put("u", item.url == null ? "" : item.url);
                 o.put("i", item.incognito);
+                o.put("e", item.empty);
+                o.put("n", item.title == null ? "" : item.title);
                 array.put(o);
             } catch (Exception ignored) {
                 // 忽略单条
@@ -127,13 +132,14 @@ public final class SessionStore {
             if (o == null) {
                 continue;
             }
-            String url = o.optString("u", "");
-            if (url.isEmpty()) {
+            Item item = new Item();
+            item.url = o.optString("u", "");
+            item.incognito = o.optBoolean("i", false);
+            item.empty = o.optBoolean("e", item.url.isEmpty());
+            item.title = o.optString("n", "");
+            if (item.url.isEmpty() && !item.empty) {
                 continue;
             }
-            Item item = new Item();
-            item.url = url;
-            item.incognito = o.optBoolean("i", false);
             items.add(item);
         }
         return items;

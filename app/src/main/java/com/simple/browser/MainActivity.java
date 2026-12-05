@@ -738,6 +738,11 @@ public class MainActivity extends Activity {
     }
 
     private WebView newTab(String url, boolean incognito) {
+        return newTab(url, incognito, false);
+    }
+
+    /** lazy=true 时只登记网址不立刻加载，等切到这个标签再拉，冷启动恢复多标签时更省。 */
+    private WebView newTab(String url, boolean incognito, boolean lazy) {
         if (tabs.size() >= MAX_TABS) {
             Toast.makeText(this, "标签已满（最多 " + MAX_TABS + " 个）", Toast.LENGTH_SHORT).show();
             return web;
@@ -757,7 +762,9 @@ public class MainActivity extends Activity {
         if (url != null && !url.isEmpty()) {
             pendingUrls.put(fresh, url);
             lastUrls.put(fresh, url);
-            fresh.loadUrl(url);
+            if (!lazy) {
+                fresh.loadUrl(url);
+            }
         } else {
             showHome();
         }
@@ -815,9 +822,12 @@ public class MainActivity extends Activity {
         tabIncognito.clear();
         currentTabIndex = 0;
         int count = Math.min(saved.size(), MAX_TABS);
+        int focus = Math.max(0, Math.min(SessionStore.index(this), count - 1));
         for (int i = 0; i < count; i++) {
             SessionStore.Item item = saved.get(i);
-            newTab(item.url, item.incognito);
+            String url = item.empty || item.url == null || item.url.isEmpty() ? null : item.url;
+            // 只有前台那个标签立刻加载，后台标签等切过去再拉
+            newTab(url, item.incognito, url != null && i != focus);
         }
         if (tabs.isEmpty()) {
             return false;
@@ -827,31 +837,45 @@ public class MainActivity extends Activity {
         return true;
     }
 
-    /** 把当前标签记录到本地，下次启动恢复。 */
+    /** 把全部标签（含空白页）记录到本地，冷启动按原顺序还原。 */
     private void saveTabs() {
         if (restoringTabs) {
             return;
         }
         java.util.List<SessionStore.Item> items = new java.util.ArrayList<>();
+        boolean anyReal = false;
         for (int i = 0; i < tabs.size(); i++) {
             WebView tab = tabs.get(i);
             String url = lastUrls.get(tab);
             if (url == null || url.isEmpty() || "about:blank".equals(url)) {
-                url = tab.getUrl();
+                try {
+                    url = tab.getUrl();
+                } catch (Throwable ignored) {
+                    url = null;
+                }
             }
             if (url == null || url.isEmpty() || "about:blank".equals(url)) {
                 url = pendingUrls.get(tab);
             }
-            if (url == null || url.isEmpty() || "about:blank".equals(url)) {
-                continue;
-            }
+            boolean empty = url == null || url.isEmpty() || "about:blank".equals(url);
             SessionStore.Item item = new SessionStore.Item();
-            item.url = url;
+            item.url = empty ? "" : url;
+            item.empty = empty;
             item.incognito = i < tabIncognito.size() && tabIncognito.get(i);
+            String title = "";
+            try {
+                title = tab.getTitle();
+            } catch (Throwable ignored) {
+                title = "";
+            }
+            item.title = title == null ? "" : title;
             items.add(item);
+            if (!empty) {
+                anyReal = true;
+            }
         }
-        if (items.isEmpty()) {
-            // 没有可恢复的页面就不覆盖上次记录，避免启动瞬间把会话清空
+        if (items.isEmpty() || !anyReal) {
+            // 全是空白页（刚启动时的占位）不覆盖上一次会话
             return;
         }
         boolean atHome = homeLayer != null && homeLayer.getVisibility() == View.VISIBLE;
@@ -867,11 +891,33 @@ public class MainActivity extends Activity {
         }
         currentTabIndex = index;
         web = tabs.get(index);
+        loadPendingUrl(web);
         saveTabs();
-        String current = web.getUrl();
+        String current = pendingUrls.get(web);
+        if (current == null || current.isEmpty()) {
+            current = web.getUrl();
+        }
         urlBar.setText(current == null ? "" : displayUrl(current));
         syncNav();
         updateTabBadge();
+    }
+
+    /** 切到懒加载的标签时才真正发起页面请求。 */
+    private void loadPendingUrl(WebView tab) {
+        if (tab == null) {
+            return;
+        }
+        String url = pendingUrls.get(tab);
+        if (url == null || url.isEmpty()) {
+            return;
+        }
+        pendingUrls.remove(tab);
+        lastUrls.put(tab, url);
+        try {
+            tab.loadUrl(url);
+        } catch (Throwable ignored) {
+            // 页面不可用时留空白
+        }
     }
 
     private void closeTab(int index) {
@@ -2527,10 +2573,20 @@ public class MainActivity extends Activity {
     @Override
     protected void onSaveInstanceState(Bundle outState) {
         super.onSaveInstanceState(outState);
+        saveTabs();
         if (web != null) {
             web.saveState(outState);
         }
         outState.putBoolean("home", showingHome);
+    }
+
+    @Override
+    public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        // 系统在回收后台进程前会发这个回调，趁机把标签写到磁盘
+        if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) {
+            saveTabs();
+        }
     }
 
     @Override
