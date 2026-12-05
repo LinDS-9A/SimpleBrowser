@@ -173,6 +173,14 @@ public class AiAssistant {
         title.setTextColor(ink);
         title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         bar.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView clear = new TextView(activity);
+        clear.setText("清空");
+        clear.setTextSize(12);
+        clear.setTextColor(sub);
+        clear.setPadding(host.dp(8), host.dp(4), host.dp(8), host.dp(4));
+        clear.setOnClickListener(v -> confirmClear());
+        bar.addView(clear);
+
         TextView diag = new TextView(activity);
         diag.setText("诊断");
         diag.setTextSize(12);
@@ -982,8 +990,37 @@ public class AiAssistant {
         scrollToBottom();
     }
 
+    private void confirmClear() {
+        new android.app.AlertDialog.Builder(activity)
+                .setTitle("清空对话")
+                .setMessage("会删掉面板里保存的全部聊天记录，清空后无法恢复。")
+                .setNegativeButton("取消", null)
+                .setPositiveButton("清空", (d, w) -> {
+                    clearLog();
+                    if (messages != null) {
+                        messages.removeAllViews();
+                    }
+                    addBubble(WELCOME, false, false);
+                    scrollToBottom();
+                    Toast.makeText(activity, "对话记录已清空", Toast.LENGTH_SHORT).show();
+                })
+                .show();
+    }
+
     private void clearLog() {
-        Prefs.setAiChatLog(activity, "");
+        try {
+            java.io.FileOutputStream out = new java.io.FileOutputStream(logFile(), false);
+            out.write(new byte[0]);
+            out.flush();
+            out.close();
+        } catch (Throwable ignored) {
+            // 文件删不掉就至少清掉 Prefs
+        }
+        try {
+            Prefs.setAiChatLog(activity, "");
+        } catch (Throwable ignored) {
+            // 忽略
+        }
     }
 
     private void addDomainToWhitelist(String domain) {
