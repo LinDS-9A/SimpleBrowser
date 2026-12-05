@@ -46,6 +46,7 @@ public class AiAssistant {
         void open(String url);
         void reload();
         void back();
+        void action(String name);
         int dp(int value);
     }
 
@@ -307,6 +308,14 @@ public class AiAssistant {
 
         addBubble(question, true);
 
+        // 本 App 自带的功能（深色模式、无痕、代理、下载……）既不是网址也不该去搜，先本地执行。
+        String action = localAction(question);
+        if (action != null) {
+            addBubble(actionReply(action), false);
+            host.action(action);
+            return;
+        }
+
         // 打开、访问、搜索这类指令不需要读网页，也不值得等模型，直接做。
         String quickUrl = quickUrl(question);
         if (quickUrl != null) {
@@ -375,6 +384,126 @@ public class AiAssistant {
             }
         }
         return false;
+    }
+
+    /** 识别「打开深色模式/开无痕/去设置」这类 App 功能指令，返回动作名；普通网址返回 null。 */
+    private String localAction(String q) {
+        if (q == null) {
+            return null;
+        }
+        String t = q.trim();
+        // 明确说“搜索”的绝不当作功能指令，避免“搜索深色模式”被误执行成切主题。
+        String[] searchHeads = {"帮我搜索", "帮我搜", "搜索", "搜一下", "搜"};
+        for (String h : searchHeads) {
+            if (t.startsWith(h)) {
+                return null;
+            }
+        }
+        String rest = t;
+        String[] heads = {"帮我打开", "帮我开启", "帮我切换", "帮我设置", "请打开", "请开启",
+                "请切换", "打开一下", "打开", "开启", "切换到", "切换", "设置一下", "设置",
+                "进入", "回到"};
+        for (String h : heads) {
+            if (t.startsWith(h)) {
+                rest = t.substring(h.length()).trim();
+                break;
+            }
+        }
+        rest = rest.replace("模式", "").replace("主题", "").replace("一下", "")
+                .replace("功能", "").replace("页面", "").trim();
+        if (rest.isEmpty()) {
+            return null;
+        }
+        if (containsAny(rest, "深色", "夜间", "暗色", "黑暗", "dark")) {
+            return "dark";
+        }
+        if (containsAny(rest, "浅色", "日间", "白天", "亮色", "light")) {
+            return "light";
+        }
+        if (containsAny(rest, "跟随系统", "自动")) {
+            return "system";
+        }
+        if (containsAny(rest, "无痕", "隐私")) {
+            return "incognito";
+        }
+        if (containsAny(rest, "代理", "proxy")) {
+            return "proxy";
+        }
+        if (containsAny(rest, "位置模拟", "定位", "位置", "gps")) {
+            return "location";
+        }
+        if (containsAny(rest, "下载")) {
+            return "downloads";
+        }
+        if (containsAny(rest, "历史")) {
+            return "history";
+        }
+        if (containsAny(rest, "收藏", "书签")) {
+            return "bookmarks";
+        }
+        if (containsAny(rest, "设置", "偏好")) {
+            return "settings";
+        }
+        if (containsAny(rest, "主页", "首页")) {
+            return "home";
+        }
+        if (containsAny(rest, "标签")) {
+            return "tabs";
+        }
+        if (containsAny(rest, "刷新", "重新加载")) {
+            return "reload";
+        }
+        if (containsAny(rest, "返回", "后退")) {
+            return "back";
+        }
+        return null;
+    }
+
+    private boolean containsAny(String text, String... words) {
+        String lower = text.toLowerCase();
+        for (String w : words) {
+            if (lower.contains(w.toLowerCase())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private String actionReply(String action) {
+        switch (action) {
+            case "dark":
+                return Theme.mode(activity) == Theme.DARK ? "现在已经是深色模式了。"
+                        : "已切到深色模式，界面马上变暗。";
+            case "light":
+                return Theme.mode(activity) == Theme.LIGHT ? "现在已经是浅色模式了。"
+                        : "已切到浅色模式，界面马上变亮。";
+            case "system":
+                return "已改为跟随系统的深浅色。";
+            case "incognito":
+                return "已新建一个无痕标签，这个标签不留历史和 Cookie。";
+            case "proxy":
+                return "已打开代理设置。";
+            case "location":
+                return "已打开位置模拟。";
+            case "downloads":
+                return "已打开下载管理。";
+            case "history":
+                return "已打开历史记录。";
+            case "bookmarks":
+                return "已打开收藏夹。";
+            case "settings":
+                return "已打开设置。";
+            case "home":
+                return "已回到主页。";
+            case "tabs":
+                return "已打开标签页列表。";
+            case "reload":
+                return "已刷新当前页面。";
+            case "back":
+                return "已返回上一页。";
+            default:
+                return "好的。";
+        }
     }
 
     /** “打开/访问/去/搜索 + 关键词”可直接执行，返回目标网址。 */

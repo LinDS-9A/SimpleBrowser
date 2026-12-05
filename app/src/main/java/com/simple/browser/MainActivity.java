@@ -427,6 +427,67 @@ public class MainActivity extends Activity {
         }
     }
 
+    /** 执行面板里识别到的 App 功能动作。 */
+    private void aiAction(String name) {
+        String n = name == null ? "" : name;
+        switch (n) {
+            case "dark":
+            case "light":
+            case "system": {
+                int target = "dark".equals(n) ? Theme.DARK
+                        : "light".equals(n) ? Theme.LIGHT : Theme.FOLLOW;
+                if (Theme.mode(this) == target) {
+                    Toast.makeText(this, "已经是这个模式了", Toast.LENGTH_SHORT).show();
+                    break;
+                }
+                Theme.setMode(this, target);
+                appliedThemeMode = target;
+                Toast.makeText(this, "正在切换主题", Toast.LENGTH_SHORT).show();
+                new Handler(Looper.getMainLooper()).postDelayed(this::recreate, 650);
+                break;
+            }
+            case "incognito":
+                newTab(null, true);
+                break;
+            case "proxy":
+                startActivity(new Intent(this, ProxySettingsActivity.class));
+                break;
+            case "location":
+                startActivity(new Intent(this, LocationSettingsActivity.class));
+                break;
+            case "downloads":
+                openDownloads();
+                break;
+            case "history":
+                HistoryList.show(this, url -> openUrl(url), null);
+                break;
+            case "bookmarks":
+                openBookmarks();
+                break;
+            case "settings":
+                openSettings();
+                break;
+            case "home":
+                showHome();
+                break;
+            case "tabs":
+                showTabsPanel();
+                break;
+            case "reload":
+                if (web != null) {
+                    web.reload();
+                }
+                break;
+            case "back":
+                if (web != null && web.canGoBack()) {
+                    web.goBack();
+                }
+                break;
+            default:
+                break;
+        }
+    }
+
     private void openDownloads() {
         startActivity(new Intent(this, DownloadsActivity.class));
     }
@@ -2045,6 +2106,11 @@ public class MainActivity extends Activity {
                     if (web != null && web.canGoBack()) {
                         web.goBack();
                     }
+                }
+
+                @Override
+                public void action(String name) {
+                    MainActivity.this.aiAction(name);
                 }
 
                 @Override
