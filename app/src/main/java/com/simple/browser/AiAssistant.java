@@ -74,6 +74,8 @@ public class AiAssistant {
     private final Handler ui = new Handler(Looper.getMainLooper());
 
     private FrameLayout overlay;
+    private LinearLayout panel;
+    private int imeBottom = -1;
     private LinearLayout messages;
     private ScrollView scroller;
     private EditText input;
@@ -123,7 +125,7 @@ public class AiAssistant {
         overlay.setBackgroundColor(0x99000000);
         overlay.setOnClickListener(v -> dismiss());
 
-        LinearLayout panel = new LinearLayout(activity);
+        panel = new LinearLayout(activity);
         panel.setOrientation(LinearLayout.VERTICAL);
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(card);
@@ -139,19 +141,25 @@ public class AiAssistant {
                 ViewGroup.LayoutParams.MATCH_PARENT, (int) (h * 0.76f));
         lp.gravity = Gravity.BOTTOM;
         overlay.addView(panel, lp);
-        // 键盘弹出时窗口会变矮，面板跟着收缩，输入行不会被压到键盘后面。
-        overlay.addOnLayoutChangeListener((v, left, top, right, bottom, ol, ot, or2, ob) -> {
-            int avail = bottom - top;
-            if (avail <= 0) {
-                return;
+        // 直接用窗口 insets 里的键盘高度把面板顶到键盘上面，不依赖窗口是否被 resize。
+        overlay.setOnApplyWindowInsetsListener((v, insets) -> {
+            int ime = 0;
+            try {
+                if (android.os.Build.VERSION.SDK_INT >= 30) {
+                    ime = insets.getInsets(android.view.WindowInsets.Type.ime()).bottom;
+                } else {
+                    ime = insets.getSystemWindowInsetBottom();
+                    if (ime < host.dp(120)) {
+                        ime = 0;
+                    }
+                }
+            } catch (Throwable ignored) {
+                ime = 0;
             }
-            FrameLayout.LayoutParams p2 = (FrameLayout.LayoutParams) panel.getLayoutParams();
-            int want = (int) (avail * 0.76f);
-            if (p2.height != want) {
-                p2.height = want;
-                panel.setLayoutParams(p2);
-            }
+            applyKeyboardInset(ime);
+            return insets;
         });
+        overlay.requestApplyInsets();
 
         // 标题
         LinearLayout bar = new LinearLayout(activity);
@@ -247,6 +255,41 @@ public class AiAssistant {
         restoreLog();
         input.requestFocus();
         ui.postDelayed(this::showKeyboard, 150);
+    }
+
+    /** 键盘高度变化时把面板底边抬到键盘上方，并同步压缩面板高度。 */
+    private void applyKeyboardInset(int ime) {
+        if (panel == null) {
+            return;
+        }
+        int real = Math.max(0, ime);
+        if (real == imeBottom) {
+            return;
+        }
+        imeBottom = real;
+        int full = overlay == null ? 0 : overlay.getHeight();
+        if (full <= 0) {
+            full = activity.getResources().getDisplayMetrics().heightPixels;
+        }
+        int avail = full - real;
+        if (avail < host.dp(240)) {
+            avail = full;
+        }
+        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) panel.getLayoutParams();
+        if (lp == null) {
+            return;
+        }
+        lp.bottomMargin = real;
+        lp.height = (int) (avail * 0.76f);
+        panel.setLayoutParams(lp);
+        scrollToBottom();
+    }
+
+    private void scrollToBottom() {
+        if (scroller == null) {
+            return;
+        }
+        scroller.post(() -> scroller.fullScroll(View.FOCUS_DOWN));
     }
 
     private void send(final String question) {
@@ -715,20 +758,75 @@ public class AiAssistant {
     }
 
 
+    private static final String WELCOME = "我已读取当前网页，可以帮你解释、总结，或者替你打开和搜索。";
+
+    private java.io.File logFile() {
+        return new java.io.File(activity.getFilesDir(), "ai_chat.json");
+    }
+
+    /** 读取对话记录：优先用文件（同步落盘更可靠），旧版本留在 SharedPreferences 里的做迁移。 */
+    private JSONArray loadLog() {
+        try {
+            java.io.File f = logFile();
+            if (f.exists()) {
+                BufferedReader br = new BufferedReader(new InputStreamReader(
+                        new java.io.FileInputStream(f), "UTF-8"));
+                StringBuilder sb = new StringBuilder();
+                String line;
+                while ((line = br.readLine()) != null) {
+                    sb.append(line);
+                }
+                br.close();
+                String raw = sb.toString().trim();
+                if (!raw.isEmpty()) {
+                    return new JSONArray(raw);
+                }
+            }
+        } catch (Throwable ignored) {
+            // 文件坏了就走旧存储
+        }
+        try {
+            String raw = Prefs.aiChatLog(activity);
+            if (raw != null && !raw.trim().isEmpty()) {
+                return new JSONArray(raw);
+            }
+        } catch (Throwable ignored) {
+            // 旧数据损坏当作空
+        }
+        return new JSONArray();
+    }
+
+    /** 文件与 SharedPreferences 双写，任一路丢都能恢复。 */
+    private void storeLog(JSONArray array) {
+        try {
+            java.io.FileOutputStream out = new java.io.FileOutputStream(logFile(), false);
+            out.write(array.toString().getBytes("UTF-8"));
+            out.flush();
+            out.close();
+        } catch (Throwable ignored) {
+            // 写文件失败还有 Prefs
+        }
+        try {
+            Prefs.setAiChatLog(activity, array.toString());
+        } catch (Throwable ignored) {
+            // 双写失败不影响本次会话
+        }
+    }
+
     private void saveLog(String text, boolean mine) {
         try {
-            JSONArray array = new JSONArray(Prefs.aiChatLog(activity));
+            JSONArray array = loadLog();
             array.put(new JSONObject().put("r", mine ? "u" : "a").put("t", text));
-            while (array.length() > 60) {
+            if (array.length() > 60) {
                 JSONArray trimmed = new JSONArray();
                 for (int i = array.length() - 60; i < array.length(); i++) {
                     trimmed.put(array.get(i));
                 }
                 array = trimmed;
-                break;
             }
-            Prefs.setAiChatLog(activity, array.toString());
+            storeLog(array);
         } catch (Throwable ignored) {
+            // 单条保存失败不打断对话
         }
     }
 
@@ -737,31 +835,22 @@ public class AiAssistant {
             return;
         }
         messages.removeAllViews();
-        String raw = Prefs.aiChatLog(activity);
-        if (raw == null || raw.trim().isEmpty()) {
-            addBubble("我已读取当前网页，可以帮你解释、总结，或者替你打开和搜索。", false, false);
-            return;
-        }
-        try {
-            JSONArray array = new JSONArray(raw);
-            if (array.length() == 0) {
-                addBubble("我已读取当前网页，可以帮你解释、总结，或者替你打开和搜索。", false, false);
-                return;
+        JSONArray array = loadLog();
+        for (int i = 0; i < array.length(); i++) {
+            JSONObject o = array.optJSONObject(i);
+            if (o == null) {
+                continue;
             }
-            for (int i = 0; i < array.length(); i++) {
-                JSONObject o = array.optJSONObject(i);
-                if (o == null) {
-                    continue;
-                }
-                String text = o.optString("t", "");
-                if (text.startsWith("我已读取当前网页")) {
-                    continue;
-                }
-                addBubble(text, "u".equals(o.optString("r", "a")), false);
+            String text = o.optString("t", "");
+            if (text.startsWith("我已读取当前网页")) {
+                continue;
             }
-        } catch (Throwable e) {
-            addBubble("我已读取当前网页，可以帮你解释、总结，或者替你打开和搜索。", false, false);
+            addBubble(text, "u".equals(o.optString("r", "a")), false);
         }
+        if (messages.getChildCount() == 0) {
+            addBubble(WELCOME, false, false);
+        }
+        scrollToBottom();
     }
 
     private void clearLog() {
